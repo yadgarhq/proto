@@ -25,6 +25,7 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/memory/v1`  | `Memory` + `MemoryDbService` — ranked, implements the provider contract                                                   |
 | `yadgar/wiki/v1`    | `WikiPage` + `WikiDbService` — ranked                                                                                     |
 | `yadgar/adr/v1`     | `Adr` + `AdrDbService` — addressed, deliberately no provider                                                              |
+| `yadgar/adrapi/v1`  | `AdrService` — the logic API over `AdrDbService`, served by `adr`                                                         |
 | `yadgar/task/v1`    | `Task` + `TaskDbService` — addressed                                                                                      |
 | `yadgar/recall/v1`  | `RetrievalProviderService` fanout contract + `RecallService`                                                              |
 | `yadgar/audit/v1`   | `WriteEvent` / `ReadEvent` + `AuditDbService`                                                                             |
