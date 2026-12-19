@@ -409,8 +409,11 @@ message SyncProjectsResponse {
   uint32 grants_unchanged = 9;
 }
 
-// Registration is administrative — GitOps or CLI, like configuration (D43).
-// Agents resolve and read; they never mint a partition key.
+// Organisation registration is administrative — GitOps or CLI, like
+// configuration (D43). Agents resolve and read; they never mint an org
+// partition key. The one user-initiated registration is a private row, confined
+// to the caller's own `local/<seg>/` namespace (`RegisterPrivateProject`,
+// ADR-1767).
 //
 // THE GITOPS HALF OF THAT SENTENCE IS `SyncProjects` (ADR-0705 as amended by
 // ADR-0936). Organisation-class rows are declared in the organisation's GitOps
@@ -424,10 +427,11 @@ message SyncProjectsResponse {
 // `ck_project_class`, the engine's own constraint. Since `project-db` v0.8.0
 // (ADR-0954) it also refuses, with `PERMISSION_DENIED`, a `local/<seg>/...` path
 // whose `<seg>` is not the registrant's `scope.user_id` with `yadgar:user:`
-// removed (its lowercase uuidv7). `project` calls it for
-// `ProjectService.RegisterPrivateProject` (ADR-1767). An operator port-forward
-// to it is break-glass: exempt under ADR-0938 only while a human starts it, no
-// code path runs it, and no standing route makes it reachable.
+// removed (its lowercase uuidv7). ITS ONE STANDING CALLER IS `project`, for
+// `ProjectService.RegisterPrivateProject` (ADR-1767), and it admits `project`'s
+// leaf only (ADR-1007); every other caller is `PERMISSION_DENIED`. An operator
+// port-forward to it is break-glass, exempt under ADR-0938 only while a human
+// starts it.
 //
 // `RenameProject` and `ArchiveProject` answer `UNIMPLEMENTED`, and ADR-0705
 // gives them no caller. A sync's archive is a status flip inside
@@ -778,6 +782,8 @@ message ProjectServiceSyncProjectsResponse {
 
 message ProjectServiceRegisterPrivateProjectRequest {
   yadgar.common.v1.Idempotency idempotency = 1;
+  // Attested by the gateway, never self-declared. `project` reads `user_id` to
+  // build the path; the rest is relayed to the store unchanged.
   yadgar.common.v1.Scope scope = 2;
   // `<owner>/<repo>`, in the canonical form `plans/project-validation.md`
   // specifies for a git address — host excluded, transport stripped, one
@@ -790,19 +796,22 @@ message ProjectServiceRegisterPrivateProjectRequest {
 message ProjectServiceRegisterPrivateProjectResponse {
   // `owner_user_id` is the caller.
   yadgar.common.v1.Meta meta = 1;
-  // The registered path, `local/<seg>/<owner>/<repo>`.
+  // The registered path, `local/<seg>/<owner>/<repo>`; equal to
+  // `meta.project_id`.
   string path = 2;
 }
 
 // The registry's PUBLIC API — what the gateway calls (D4). Holds no store, and
 // reaches its data ONLY over `ProjectDbService`.
 //
-// FOUR RPCS, AND FOUR STORE VERBS ARE ABSENT FOR STATED REASONS rather than
-// pending. A logic tier implements what has a caller; mirroring eight verbs
+// FOUR RPCS: three mirror a store verb (`ListProjects`, `ResolveProject`,
+// `SyncProjects`) and `RegisterPrivateProject` relays to the store's
+// `RegisterProject` for private rows only. The other store verbs are absent
+// FOR STATED REASONS rather than pending. A logic tier implements what has a caller; mirroring eight verbs
 // one-for-one would be a proxy, and a proxy earns nothing over the store it
 // wraps.
 //
-// - `RegisterProject` is absent as a verb of its own. Organisation rows arrive
+// - `RegisterProject` has no org arm here. Organisation rows arrive
 //   through `SyncProjects` ONLY (ADR-0705, ADR-0936): a per-row org verb
 //   invites a runtime caller writing the rows a sync overwrites, the
 //   two-writer failure ADR-0713 forbids for entities. The private-class
@@ -865,8 +874,8 @@ service ProjectService {
   // tier more than a relay.
   //
   // THE GATEWAY NEVER EXPOSES THIS VERB ON ANY ROUTE. A route to it would be a
-  // runtime caller of an entity write, which ADR-0713 forbids, and the check
-  // above refuses `gateway-caller` regardless.
+  // runtime caller of an ORG-class entity write, which ADR-0713 forbids, and
+  // the check above refuses `gateway-caller` regardless.
   //
   // The store's refusals (`INVALID_ARGUMENT`, `ALREADY_EXISTS`,
   // `FAILED_PRECONDITION`; see the rpc on `ProjectDbService`) are relayed with
@@ -892,15 +901,25 @@ service ProjectService {
   // `display_name`. THE KEY IS SCOPED TO THE ATTESTED CALLER: the store keys its
   // claim by `(scope.project_id, scope.user_id, key)`, so the same key from
   // another user is a different claim and never replays this caller's outcome.
-  // A repeat by the same owner for an existing own private path returns that
-  // row's `Meta` and path, not `ALREADY_EXISTS` (ruled 2026-12-19, ADR-1767).
+  // An empty `display_name` and an explicit value equal to the last segment of
+  // `repo` are the same request. A repeat by the same owner for an existing own
+  // private path, under any key, returns that row's `Meta` and path, not
+  // `ALREADY_EXISTS` (ruled 2026-12-19, ADR-1767). THE STORED `display_name`
+  // WINS on such a repeat: the request's is not applied, and nothing renames
+  // the row (rename is undecided).
   //
   // REFUSALS: `INVALID_ARGUMENT` for a `repo` that is not exactly
-  // `<owner>/<repo>`, that is not canonical, or whose segments are empty. A
-  // `scope.user_id` that is not a canonical `yadgar:user:<uuidv7>` is refused.
-  // The store's refusals are relayed with their code and message unchanged. The
-  // gateway renders a `PERMISSION_DENIED` for a foreign segment as the
-  // ADR-0954 byte-identical `PROJECT_NOT_MEMBER`.
+  // `<owner>/<repo>`, that is not canonical, or whose segments are empty.
+  // `INVALID_ARGUMENT` for a `scope.user_id` that is not a canonical
+  // `yadgar:user:<uuidv7>`, a system principal such as the seeder's included.
+  // The store's refusals are relayed with their code and message unchanged.
+  //
+  // A FOREIGN SEGMENT IS UNREACHABLE THROUGH THIS CONTRACT: the path is built
+  // from the caller's own id, and the store's `PERMISSION_DENIED` for one is a
+  // second wall only. The `PERMISSION_DENIED` this rpc answers a caller that is
+  // not `gateway-caller` is a wiring fault, NOT a membership fact; the gateway
+  // never renders it as `PROJECT_NOT_MEMBER` (ADR-0954's token is for
+  // project-membership refusals only).
   //
   // PRIVATE (`local/`) ROWS ONLY. Organisation rows stay seeder-only through
   // `SyncProjects` (ADR-0705, ADR-0713, amended for `local/` by ADR-1767).
