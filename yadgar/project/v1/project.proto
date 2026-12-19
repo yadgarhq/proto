@@ -889,9 +889,11 @@ service ProjectService {
   // (ADR-1007).
   //
   // IDEMPOTENCY: the fields that count as the request are `repo` and
-  // `display_name`. A repeat by the same owner for an existing own private path
-  // returns that row's `Meta` and path, not `ALREADY_EXISTS` (ruled 2026-12-19,
-  // ADR-1767).
+  // `display_name`. THE KEY IS SCOPED TO THE ATTESTED CALLER: the store keys its
+  // claim by `(scope.project_id, scope.user_id, key)`, so the same key from
+  // another user is a different claim and never replays this caller's outcome.
+  // A repeat by the same owner for an existing own private path returns that
+  // row's `Meta` and path, not `ALREADY_EXISTS` (ruled 2026-12-19, ADR-1767).
   //
   // REFUSALS: `INVALID_ARGUMENT` for a `repo` that is not exactly
   // `<owner>/<repo>`, that is not canonical, or whose segments are empty. A
