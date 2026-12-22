@@ -112,8 +112,8 @@ message Project {
   // §4). Written only by `SyncProjects` from the GitOps declaration, and
   // relayed by `project` into `RegisteredPath.grants`. NOT INHERITED: a grant
   // on an ancestor is not repeated here, and a reader computes inheritance from
-  // the whole loaded set. EMPTY ON EVERY PRIVATE (`local/...`) ROW, which no
-  // grant can name. A `project-db` that predates grants leaves it empty.
+  // the whole loaded set. EMPTY ON EVERY OWNED (PRIVATE or LOCAL) ROW, which
+  // no grant can name. A `project-db` that predates grants leaves it empty.
   repeated DeclaredGrant grants = 21;
 
   // Computed by `project-db` on every read; see `ProjectKind`.
@@ -136,8 +136,8 @@ message RegisterProjectRequest {
   // The repository whose PR flow governs an ORG namespace — NOT `path`,
   // which is a namespace and may name no repository of its own.
   //
-  // REQUIRED for an organisation registration (`<org>/...`) and MUST be
-  // absent for a personal one (`local/...`). `project-db`'s
+  // REQUIRED for an organisation registration and MUST be absent for an owned
+  // (PRIVATE or LOCAL) one. `project-db`'s
   // `ck_project_class` CHECK enforces exactly that at the engine — exactly
   // one of `source_repo` / `owner_user_id` is non-null — so an org row sent
   // without this field, or a personal row sent with it, is refused by the
@@ -648,8 +648,10 @@ message RegisteredPath {
   // proto3 gives a bare `string` no presence bit, so empty means absent.
   //
   // The row's stored owner, which `project-db` relays as `Meta.owner_user_id`.
-  // `ck_project_class_path` makes it non-null exactly on `local/%` rows, and
-  // `ck_project_class` makes it and `source_repo` mutually exclusive.
+  // It is non-null exactly on PRIVATE and LOCAL rows, and `ck_project_class`
+  // makes it and `source_repo` mutually exclusive. (Before ADR-1781,
+  // `ck_project_class_path` tied it to `local/%` rows; a PRIVATE row now has a
+  // repo name with no `local/` prefix.)
   //
   // SENT ONLY TO THE GATEWAY. Since `project` v0.4.0 (ledger 1643),
   // `ProjectService.ListProjects` admits one caller: the leaf must name exactly
@@ -665,8 +667,8 @@ message RegisteredPath {
   // row declared it.
   //
   // EMPTY IS NORMAL on an org row that inherits from its root. A reader MUST
-  // IGNORE any grant on a private (`local/...`) row: none can be declared, so
-  // one arriving is a store defect, and private rows stay owner-only
+  // IGNORE any grant on an owned (PRIVATE or LOCAL `kind`) row: none can be
+  // declared, so one arriving is a store defect, and owned rows stay owner-only
   // (ADR-0952). A `project` that predates this field sends none, and a gateway
   // enforcing grants then denies every org row (fail closed).
   repeated DeclaredGrant grants = 5;
@@ -768,22 +770,22 @@ message ProjectServiceListProjectsResponse {
 // provisional `Scope` literal, which is the thing that invariant exists to
 // prevent.
 //
-// WHAT IT DOES NOT CARRY, stated because the absence is a decision: no caller
-// identity. Resolution today is over ONE global namespace of paths, and no
-// field of this request could change the answer. The private class beneath
-// `local` is what changes who may use a resolved path, and the plan chose to
-// answer that in the gateway, against the loaded set (the owner on
-// `RegisteredPath`, ADR-0947), rather than by sending the caller's identity
-// here. A field nothing reads, that LOOKS like an identity, is read later as a
-// verified one (ADR-0534), so none is declared.
-//
-// SINCE ADR-1781 RESOLUTION IS PER CALLER (see `ProjectDbService`'s
-// `ResolveProjectRequest`), and this request still carries no caller. The
-// store therefore answers it over org rows only, as it answers the boot load.
-// An owned name resolves in the gateway, against its loaded set and the
-// caller's candidate set (ADR-1785).
+// THE CALLER, AND WHY IT IS A `user_id` AND NOT A `Scope`. Until ADR-1781
+// this request carried no caller identity: resolution was over ONE global
+// namespace of paths, and a field nothing reads, that LOOKS like an identity,
+// is read later as a verified one (ADR-0534). Since ADR-1781 resolution is PER
+// CALLER (see `ProjectDbService`'s `ResolveProjectRequest`): two users may each
+// own a project with the same name, so the answer depends on who asks, and the
+// field is read. It is the attested user id alone, so the gateway needs no
+// provisional `Scope` literal (the reason above still holds); `project` puts it
+// into the `scope.user_id` it relays to the store.
 message ProjectServiceResolveProjectRequest {
   string candidate_path = 1;
+
+  // The attested caller, `yadgar:user:<uuidv7>`, copied by the gateway from its
+  // attestation, never from the request. The candidate set is every org row
+  // plus the rows this user owns. Empty: org rows only, as for the boot load.
+  string user_id = 2;
 }
 message ProjectServiceResolveProjectResponse {
   // The resolved row's name. NOT what is stamped on a record: that is `id`.
@@ -810,8 +812,8 @@ message ProjectServiceResolveProjectResponse {
   // necessarily `resolved_path` itself, which may be a namespace anchor and
   // may name no repository of its own (ADR-0673).
   //
-  // Populated for an ORG-class row (`<org>/...`) and EMPTY for a personal one
-  // (`local/...`). `project-db`'s `ck_project_class` CHECK makes those two
+  // Populated for an ORG-class row and EMPTY for an owned (PRIVATE or LOCAL)
+  // one. `project-db`'s `ck_project_class` CHECK makes those two
   // classes mutually exclusive at the engine: exactly one of `source_repo` /
   // `owner_user_id` is non-null on the underlying row, never both and never
   // neither.
