@@ -40,7 +40,7 @@ message ResolveTagsRequest {
   yadgar.common.v1.Scope scope = 2;
   // As submitted. At most 32 entries, counted before duplicates collapse;
   // more is INVALID_ARGUMENT. Each is normalised (NFC, trim, lowercase) and
-  // checked against the charset [a-z0-9._:-] and 64 characters; an empty or
+  // checked against the charset [a-z0-9.:-] and 64 characters; an empty or
   // invalid name refuses the whole request INVALID_ARGUMENT, naming it.
   repeated string tags = 3;
   // false (the zero value): an unknown tag is inserted PROPOSED.
