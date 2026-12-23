@@ -70,11 +70,11 @@ repos:
       # hook, against v1.0.0 only, and that half was silently vacuous for every
       # file added after the first tag.
       #
-      #   v2.0.0 — the major's first tag (D15). A change is additive-only
-      #     *within a major*, so v2 must stay compatible with v2.0.0 forever,
+      #   v3.0.0 — the major's first tag (D15). A change is additive-only
+      #     *within a major*, so v3 must stay compatible with v3.0.0 forever,
       #     not merely with whatever shipped last. Comparing against the latest
-      #     tag alone would let the contract drift away from v2.0.0 one
-      #     compatible step at a time. Bump this only when a v3 exists, to that
+      #     tag alone would let the contract drift away from v3.0.0 one
+      #     compatible step at a time. Bump this only when a v4 exists, to that
       #     major's first tag.
       #
       #   the previous tag — D16, verbatim: "`buf breaking` runs in CI against
@@ -96,8 +96,8 @@ repos:
       # comparison exists to catch.
       - id: buf-breaking
         alias: buf-breaking-major
-        name: buf breaking (v2.0.0, the major's first tag)
-        args: [--against, .git#tag=v2.0.0]
+        name: buf breaking (v3.0.0, the major's first tag)
+        args: [--against, .git#tag=v3.0.0]
 
   # THE PREVIOUS TAG, RESOLVED WHEN THE HOOK RUNS. `git describe --tags
   # --abbrev=0` is the newest tag reachable from HEAD, which is what the constant
