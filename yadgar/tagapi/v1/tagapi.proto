@@ -14,9 +14,10 @@
 // A RECORD STORES TAG IDS (ADR-1796): a writer stores ResolvedTag.id, a reader
 // shows names with BatchGetTags, and a filter by name uses ExpandTags.
 //
-// Every refusal tag-db documents on yadgar.tag.v1 reaches the caller of this
-// service unchanged, reason tokens included. tag adds the refusals listed on
-// the messages below. When tag-db cannot be reached, tag answers UNAVAILABLE.
+// tag forwards BatchGetTags, ExpandTags, ListTags and the three curation RPCs
+// to tag-db, and returns its answer or status unchanged, reason tokens
+// included. tag adds the refusals listed on the messages below. When tag-db
+// cannot be reached, tag answers UNAVAILABLE.
 // On every RPC, a call whose caller's deadline (grpc-timeout) has passed
 // answers DEADLINE_EXCEEDED or CANCELLED (ADR-1019).
 syntax = "proto3";

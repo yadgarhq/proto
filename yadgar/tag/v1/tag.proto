@@ -50,7 +50,8 @@ message Tag {
   string canonical_urn = 18;
   uint64 usage_count = 19;
   // A canonical prefix: any name that starts with it, and is longer, resolves
-  // CANONICAL with no row of its own ("ledger-" covers "ledger-698").
+  // CANONICAL ("ledger-" covers "ledger-698"). The first writing ResolveTags
+  // of such a name inserts a CANONICAL row for the full name (ADR-1799).
   bool is_prefix = 20;
   // Seeded by a migration rather than proposed by a writer. AliasTag and
   // RetireTag refuse a reserved tag with FAILED_PRECONDITION.
