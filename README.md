@@ -31,6 +31,7 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/audit/v1`   | `WriteEvent` / `ReadEvent` + `AuditDbService`                                                                             |
 | `yadgar/project/v1` | `Project` + `ProjectDbService` + `ProjectService` — hierarchical paths, `ResolveProject`, both tiers in one file          |
 | `yadgar/tag/v1`     | `Tag` + `TagDbService` — the canonical vocabulary, `ResolveTags`                                                          |
+| `yadgar/tagapi/v1`  | `TagService` — the logic API over `TagDbService`, served by `tag`                                                         |
 | `yadgar/profile/v1` | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                 |
 | `yadgar/viz/v1`     | `Dashboard` + `VizDbService` — coexisting, not resolved                                                                   |
 | `yadgar/queue/v1`   | `Notice` + `QueueDbService` — claim-and-ack, addressed to a project                                                       |
