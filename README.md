@@ -19,23 +19,23 @@ concurrently (D15), and the version is part of the service name
 
 ## What is here
 
-| Path                  | Contents                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `yadgar/common/v1`    | `Meta`, `Visibility`, `Scope`, `Idempotency`, `InheritedSetting`, `SettingValue`, `SettingScope` — imported by everything |
-| `yadgar/memory/v1`    | `Memory` + `MemoryDbService` — ranked, implements the provider contract                                                   |
-| `yadgar/memoryapi/v1` | `MemoryService` — the logic API over `MemoryDbService`, served by `memory`                                                |
-| `yadgar/wiki/v1`      | `WikiPage` + `WikiDbService` — ranked                                                                                     |
-| `yadgar/adr/v1`       | `Adr` + `AdrDbService` — addressed, deliberately no provider                                                              |
-| `yadgar/adrapi/v1`    | `AdrService` — the logic API over `AdrDbService`, served by `adr`                                                         |
-| `yadgar/task/v1`      | `Task` + `TaskDbService` — addressed                                                                                      |
-| `yadgar/recall/v1`    | `RetrievalProviderService` fanout contract + `RecallService`                                                              |
-| `yadgar/audit/v1`     | `WriteEvent` / `ReadEvent` + `AuditDbService`                                                                             |
-| `yadgar/project/v1`   | `Project` + `ProjectDbService` + `ProjectService` — hierarchical paths, `ResolveProject`, both tiers in one file          |
-| `yadgar/tag/v1`       | `Tag` + `TagDbService` — the canonical vocabulary, `ResolveTags`                                                          |
-| `yadgar/tagapi/v1`    | `TagService` — the logic API over `TagDbService`, served by `tag`                                                         |
-| `yadgar/profile/v1`   | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                 |
-| `yadgar/viz/v1`       | `Dashboard` + `VizDbService` — coexisting, not resolved                                                                   |
-| `yadgar/queue/v1`     | `Notice` + `QueueDbService` — claim-and-ack, addressed to a project                                                       |
+| Path                  | Contents                                                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yadgar/common/v1`    | `Meta`, `Visibility`, `Scope`, `ScopeProjectClass`, `Idempotency`, `InheritedSetting`, `SettingValue`, `SettingScope` — imported by everything |
+| `yadgar/memory/v1`    | `Memory` + `MemoryDbService` — ranked, implements the provider contract                                                                        |
+| `yadgar/memoryapi/v1` | `MemoryService` — the logic API over `MemoryDbService`, served by `memory`                                                                     |
+| `yadgar/wiki/v1`      | `WikiPage` + `WikiDbService` — ranked                                                                                                          |
+| `yadgar/adr/v1`       | `Adr` + `AdrDbService` — addressed, deliberately no provider                                                                                   |
+| `yadgar/adrapi/v1`    | `AdrService` — the logic API over `AdrDbService`, served by `adr`                                                                              |
+| `yadgar/task/v1`      | `Task` + `TaskDbService` — addressed                                                                                                           |
+| `yadgar/recall/v1`    | `RetrievalProviderService` fanout contract + `RecallService`                                                                                   |
+| `yadgar/audit/v1`     | `WriteEvent` / `ReadEvent` + `AuditDbService`                                                                                                  |
+| `yadgar/project/v1`   | `Project` + `ProjectDbService` + `ProjectService` — hierarchical paths, `ResolveProject`, both tiers in one file                               |
+| `yadgar/tag/v1`       | `Tag` + `TagDbService` — the canonical vocabulary, `ResolveTags`                                                                               |
+| `yadgar/tagapi/v1`    | `TagService` — the logic API over `TagDbService`, served by `tag`                                                                              |
+| `yadgar/profile/v1`   | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                                      |
+| `yadgar/viz/v1`       | `Dashboard` + `VizDbService` — coexisting, not resolved                                                                                        |
+| `yadgar/queue/v1`     | `Notice` + `QueueDbService` — claim-and-ack, addressed to a project                                                                            |
 
 `AgentPrompt`, `Block`, and `Bookmark` follow `yadgar/adr/v1` exactly (addressed,
 no provider). `Entity` / `Relationship` follow `yadgar/memory/v1` (ranked,
@@ -81,7 +81,7 @@ above `ProjectService` in that file carries the reasoning.
   gateway is on that path. The seeder sends a fixed principal,
   `yadgar:system:seeder`, and a `request_id` it mints per sync. `project`
   checks the principal against the seeder's client certificate. `project_id`,
-  `team_ids` and `instance_id` are empty and ignored.
+  `team_ids`, `instance_id` and `project_class` are empty and ignored.
 - **Batch reads exist on every module** so a fanout never becomes an N+1 across
   the network — the specific risk D5's coarse-API rule exists to prevent. Their limit
   is **derived from bytes, not declared as a count** (D56): gRPC's 4 MB default message
