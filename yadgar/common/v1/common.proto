@@ -25,15 +25,24 @@ import "google/protobuf/timestamp.proto";
 // THE ORDER IS NOT THE NUMBER ORDER. PROJECT was added after ORG, so it has
 // the highest number while ORG stays the widest rung. No consumer compares
 // this enum numerically; each matches a rung by equality. Do not start: map
-// the values to the ladder above.
+// the values to the ladder above. A reader that meets a value it does not
+// know treats it as PRIVATE (owner-only).
+//
+// The PROJECT rung applies only when the -db's chart states that the gateway
+// enforces project membership and org grants (projectValidation enforcing);
+// otherwise a PROJECT record reads as owner-only (MO17).
 enum Visibility {
-  VISIBILITY_UNSPECIFIED = 0; // never persisted; rejected at validation
+  // Never persisted; each -db documents whether it refuses it or stores a
+  // default (memory-db: CreateMemoryRequest.memory).
+  VISIBILITY_UNSPECIFIED = 0;
   VISIBILITY_PRIVATE = 1; // owner_user_id only
   VISIBILITY_TEAM = 2; // members of team_id
   VISIBILITY_ORG = 3; // everyone in the installation
   // Readable by every user whose team has access to the record's project
-  // (ADR-1672). The default for a new memory, wiki page or ADR in an org or
-  // team project; a personal (`local/...`) project defaults to PRIVATE.
+  // (ADR-1672). The default for a new memory, wiki page or ADR in an org
+  // project (ProjectKind ORG); an owned project (yadgar.project.v1.ProjectKind
+  // PRIVATE or LOCAL, ADR-1781) defaults to PRIVATE, and so does a project
+  // whose kind the -db cannot establish (fail closed).
   VISIBILITY_PROJECT = 4;
 }
 

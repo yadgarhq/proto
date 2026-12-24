@@ -17,7 +17,10 @@
 //     yadgar.common.v1.Scope states.
 //   - Read reach: the D12 ladder, ADR-0522's owner arm, and the PROJECT arm
 //     (ADR-1672): a PROJECT-visible memory is readable inside the Scope's
-//     project set. Write reach is the owner.
+//     project set. The PROJECT arm applies only when memory-db's chart states
+//     that the gateway enforces project membership and org grants
+//     (projectValidation enforcing); otherwise a PROJECT memory reads as
+//     owner-only (MO17). Write reach is the owner.
 //   - A memory that is soft-deleted, or whose valid_until has passed, is
 //     hidden from every read and refuses every write, exactly as a missing
 //     one (ADR-1637).
@@ -55,9 +58,10 @@ message Memory {
   // deleted one (ADR-1637). Compared with the current time at read time.
   // Unset: the memory never expires.
   optional google.protobuf.Timestamp valid_until = 23;
-  // Why the memory is an anchor. Set only with is_anchor; at most 1,024
-  // bytes, else INVALID_ARGUMENT (ADR-1637, MQ5 (a)). Never a tag, never in
-  // the content.
+  // Why the memory is an anchor (ADR-1637, MQ5 (a)). Never a tag, never in
+  // the content. Meaningful only with is_anchor; not refused without it.
+  // Over 1,024 bytes is INVALID_ARGUMENT. An UpdateMemory that sets is_anchor
+  // to false also clears anchor_reason.
   optional string anchor_reason = 24;
 }
 
@@ -78,12 +82,13 @@ message MemorySummary {
 // REFUSALS (ADR-1621), each INVALID_ARGUMENT naming the field:
 //   - A non-empty Meta field this comment does not name as ignored or read:
 //     project_id, owner_user_id, created_by, updated_by, deleted_at or
-//     derived_from. memory-db assigns them from Scope.
+//     derived_from. memory-db assigns them.
 //   - A non-zero heat or stability. memory-db stores heat 1.0 and
 //     stability 0.0.
 //   - The team rule: TEAM needs a meta.team_id that is one of
 //     Scope.team_ids. PRIVATE, PROJECT and ORG need an empty meta.team_id.
-//   - An anchor_reason over 1,024 bytes.
+//   - An anchor_reason over 1,024 bytes. anchor_reason is meaningful only
+//     with is_anchor and is not refused without it.
 // The payload the key covers: content, tags (in order), source_path,
 // provenance_agent, is_anchor, anchor_reason, valid_until, meta.visibility
 // and meta.team_id.
@@ -92,9 +97,11 @@ message CreateMemoryRequest {
   yadgar.common.v1.Scope scope = 2;
   // meta.id, version, created_at and updated_at are ignored on input.
   // meta.visibility and meta.team_id are read. VISIBILITY_UNSPECIFIED stores
-  // PROJECT in an org or team project, and PRIVATE in a personal
-  // (`local/...`) project or with no project (ADR-1672). PROJECT set in a
-  // personal project reads as owner-only.
+  // PROJECT in an org project (ProjectKind ORG), and PRIVATE in an owned
+  // project (yadgar.project.v1.ProjectKind PRIVATE or LOCAL, ADR-1781) or
+  // with no project (ADR-1672). A project whose kind memory-db cannot
+  // establish stores PRIVATE (fail closed). PROJECT set in an owned project
+  // reads as owner-only.
   Memory memory = 3;
 }
 // The envelope only. The caller sent the content and does not need it echoed;
@@ -118,7 +125,9 @@ message UpdateMemoryRequest {
   // deleted or expired row, and a row out of write reach; the reason is not
   // told apart.
   uint64 expect_version = 4;
-  // An anchor_reason over 1,024 bytes is INVALID_ARGUMENT.
+  // anchor_reason is meaningful only with is_anchor; not refused without it.
+  // Over 1,024 bytes is INVALID_ARGUMENT. An update that sets is_anchor to
+  // false also clears anchor_reason.
   Memory memory = 5;
   // Allowed paths: content, tags, source_path, provenance_agent, is_anchor,
   // anchor_reason, valid_until, heat, stability. Any other path, or an empty
@@ -168,7 +177,8 @@ message BatchGetMemoriesResponse {
 // Deleted, expired and out-of-reach memories are never listed.
 message ListMemoriesRequest {
   yadgar.common.v1.Scope scope = 1;
-  int32 page_size = 2; // 0 -> 50; above 500 -> 500
+  // 0 -> 50; above 500 -> 500; a negative value is INVALID_ARGUMENT.
+  int32 page_size = 2;
   string page_token = 3;
 }
 message ListMemoriesResponse {
