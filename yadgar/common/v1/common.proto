@@ -19,12 +19,22 @@ package yadgar.common.v1;
 
 import "google/protobuf/timestamp.proto";
 
-// Ordered ladder, most restrictive first (D12).
+// Ordered ladder, most restrictive first (D12, ADR-1672):
+// PRIVATE < TEAM < PROJECT < ORG.
+//
+// THE ORDER IS NOT THE NUMBER ORDER. PROJECT was added after ORG, so it has
+// the highest number while ORG stays the widest rung. No consumer compares
+// this enum numerically; each matches a rung by equality. Do not start: map
+// the values to the ladder above.
 enum Visibility {
   VISIBILITY_UNSPECIFIED = 0; // never persisted; rejected at validation
   VISIBILITY_PRIVATE = 1; // owner_user_id only
   VISIBILITY_TEAM = 2; // members of team_id
   VISIBILITY_ORG = 3; // everyone in the installation
+  // Readable by every user whose team has access to the record's project
+  // (ADR-1672). The default for a new memory, wiki page or ADR in an org or
+  // team project; a personal (`local/...`) project defaults to PRIVATE.
+  VISIBILITY_PROJECT = 4;
 }
 
 // A setting's value where a setting has three states rather than two.
