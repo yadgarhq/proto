@@ -1,0 +1,42 @@
+// The cross-encoder reranking service. recall sends the union of the provider
+// candidates and gets one comparable score for each (ADR-1662).
+syntax = "proto3";
+
+package yadgar.rank.v1;
+
+import "yadgar/common/v1/common.proto";
+
+message RerankDocument {
+  // Opaque to rank; unique within the request.
+  string id = 1;
+  // Non-empty.
+  string text = 2;
+}
+
+message RerankRequest {
+  // Telemetry only; rank reads no record.
+  yadgar.common.v1.Scope scope = 1;
+  // Non-empty.
+  string query = 2;
+  // 1 to 200 documents.
+  repeated RerankDocument documents = 3;
+}
+
+message RankedDocument {
+  string id = 1;
+  // Raw model score; comparable within one checkpoint only.
+  double score = 2;
+  bool truncated = 3;
+}
+
+message RerankResponse {
+  // Descending score; ties by id.
+  repeated RankedDocument ranked = 1;
+  string model = 2;
+  // Lowercase hex SHA-256 of the model manifest.
+  string checkpoint_sha256 = 3;
+}
+
+service RankService {
+  rpc Rerank(RerankRequest) returns (RerankResponse);
+}
