@@ -15,24 +15,28 @@ package yadgar.recall.v1;
 import "yadgar/common/v1/common.proto";
 import "yadgar/tag/v1/tag.proto";
 
-// What a provider was asked for. The query embedding is computed ONCE by the
-// orchestrator and passed to every provider, so N providers do not each pay for
-// an embedding of the same text.
+// What a provider was asked for. The query embedding is computed at most once by
+// the orchestrator and sent only to providers registered with wantsEmbedding,
+// so N providers do not each pay for an embedding of the same text.
 message SearchRequest {
   yadgar.common.v1.Scope scope = 1;
   string query_text = 2;
   // Set only for a provider registered with wantsEmbedding, and empty when embed
   // failed (the provider then answers from its lexical arm).
   repeated float query_embedding = 3;
+  // recall sends the per-provider cap, 1 to 50.
   int32 limit = 4;
+  // At most 500, else INVALID_ARGUMENT.
   repeated string exclude_urns = 5;
   // Deprecated and ignored (ADR-1799): recall resolves tag names once and sends
-  // the ids in require_tag_sets (field 8). A provider reads no names.
+  // the ids in require_tag_sets (field 8). A provider MUST filter on
+  // require_tag_sets and reads no names.
   repeated string require_tags = 6 [deprecated = true];
   // Lowercase hex SHA-256 of the embed model manifest that made
   // query_embedding; empty when query_embedding is empty. A provider whose
-  // stored vectors came from another checkpoint does not use the vector and
-  // answers from its lexical arm (ADR-1664).
+  // stored vectors came from another checkpoint does not use the vector,
+  // answers from its lexical arm and sets SearchResponse.partial = true
+  // (ADR-1664, ADR-1820); recall then lists it in degraded_providers.
   string query_embedding_checkpoint_sha256 = 7;
   // Alias-expanded tag id sets, one per required name, resolved once by recall
   // (ADR-1799). A record qualifies when its stored tags hold at least one id of
@@ -105,16 +109,23 @@ message RecallRequest {
   // be registered: an unregistered name is INVALID_ARGUMENT, and the message
   // names it.
   repeated string providers = 4;
-  // Tag names. recall expands them once with tag ExpandTags and sends the sets
-  // as SearchRequest.require_tag_sets (ADR-1799). An unknown name answers OK
-  // with no hits. When tag is unavailable the call answers UNAVAILABLE.
+  // Tag names, at most 32, counted before duplicates collapse. recall expands
+  // them once with tag ExpandTags and sends the sets as
+  // SearchRequest.require_tag_sets (ADR-1799). tag normalises each name (NFC,
+  // trim, lowercase). An empty name, a name outside [a-z0-9.:-] and 1-64
+  // characters after that, or more than 32 names is INVALID_ARGUMENT, naming
+  // the bad name. An expansion of more than 256 alias ids is
+  // RESOURCE_EXHAUSTED. recall passes those two codes through unchanged.
+  // Only a tag outage is UNAVAILABLE (nothing is filtered). An unknown name
+  // answers OK with no hits.
   repeated string require_tags = 5;
-  // Passed to every provider unchanged.
+  // At most 500, else INVALID_ARGUMENT. Passed to every provider unchanged.
   repeated string exclude_urns = 6;
 }
 
 message Hit {
   string urn = 1;
+  // At most 1,024 bytes: the longest UTF-8 prefix of the candidate's snippet.
   string snippet = 2;
   // Cross-encoder score over the union. Comparable across providers only when
   // RecallResponse.reranked is true; 0 otherwise.
@@ -135,7 +146,7 @@ message RecallResponse {
   // comparable (ADR-1662). A rank failure never fails the call.
   bool reranked = 3;
   // One row per distinct tag id in hits, plus each ALIAS row's target, from one
-  // tag BatchGetTags (ADR-1799). Empty, with a warning, when tag is unavailable:
+  // tag BatchGetTags (ADR-1799). Empty, with a warning, when that call fails:
   // the names fail open.
   repeated yadgar.tag.v1.Tag tag_rows = 4;
   // "TAG_NAMES_UNAVAILABLE: <code>" when that call failed.
