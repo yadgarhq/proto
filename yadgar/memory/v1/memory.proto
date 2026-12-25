@@ -31,6 +31,7 @@ package yadgar.memory.v1;
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 import "yadgar/common/v1/common.proto";
+import "yadgar/tag/v1/tag.proto";
 
 message Memory {
   yadgar.common.v1.Meta meta = 1;
@@ -187,6 +188,31 @@ message ListMemoriesResponse {
   string next_page_token = 2;
 }
 
+message SearchMemoriesRequest {
+  yadgar.common.v1.Scope scope = 1;
+  string query_text = 2;
+  // 0 -> 20; above 200 -> 200.
+  int32 limit = 3;
+  repeated string exclude_ids = 4;
+  // Alias-expanded tag id sets (ADR-1796, ADR-1799): a record qualifies when
+  // its stored tags hold at least one id of every set. memory makes no tag
+  // call: recall resolves names once (ADR-1799).
+  repeated yadgar.tag.v1.TagIdSet require_tags = 5;
+}
+
+message MemoryHit {
+  string id = 1;
+  // At most 1024 bytes of content, cut on a character boundary.
+  string snippet = 2;
+  // BM25 from pg_textsearch (ADR-1638). Higher is better.
+  double score = 3;
+}
+
+message SearchMemoriesResponse {
+  // Best score first.
+  repeated MemoryHit hits = 1;
+}
+
 // One verb. Owner-only, soft (D26). No unshare, no remove-from-view. No verb
 // erases: the memory-db sweep erases a soft-deleted row after the install's
 // retention.tombstoneDays, and that erase is final (ADR-1719).
@@ -213,4 +239,7 @@ service MemoryDbService {
   rpc DeleteMemory(DeleteMemoryRequest) returns (DeleteMemoryResponse);
   // Summaries only (D48); bodies come from BatchGetMemories.
   rpc ListMemories(ListMemoriesRequest) returns (ListMemoriesResponse);
+  // BM25 text search (ADR-1638). Expired, deleted and out-of-reach memories
+  // never match (ADR-1637). A read: it writes nothing, heat included.
+  rpc SearchMemories(SearchMemoriesRequest) returns (SearchMemoriesResponse);
 }
