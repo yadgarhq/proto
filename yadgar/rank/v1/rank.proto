@@ -1,0 +1,52 @@
+// The cross-encoder reranking service. recall sends the union of the provider
+// candidates and gets one comparable score for each (ADR-1662).
+//
+// REFUSALS: every refusal below is INVALID_ARGUMENT unless a line says
+// otherwise. A call that finds no inference permit before its deadline is
+// DEADLINE_EXCEEDED.
+syntax = "proto3";
+
+package yadgar.rank.v1;
+
+import "yadgar/common/v1/common.proto";
+
+message RerankDocument {
+  // Opaque to rank. Required and unique within the request: an empty or
+  // duplicate id is INVALID_ARGUMENT.
+  string id = 1;
+  // Non-empty, else INVALID_ARGUMENT.
+  string text = 2;
+}
+
+message RerankRequest {
+  // Required: an absent Scope is INVALID_ARGUMENT. rank reads no record and
+  // makes no access check; the Scope travels for telemetry.
+  yadgar.common.v1.Scope scope = 1;
+  // Non-empty, else INVALID_ARGUMENT.
+  string query = 2;
+  // 1 to 200 documents; none or more than 200 is INVALID_ARGUMENT.
+  repeated RerankDocument documents = 3;
+}
+
+message RankedDocument {
+  string id = 1;
+  // Raw model score; comparable within one checkpoint only.
+  double score = 2;
+  // True when the text exceeded the model's max_length and rank cut it.
+  bool truncated = 3;
+}
+
+message RerankResponse {
+  // Holds every request id exactly once, in descending score; ties by id.
+  repeated RankedDocument ranked = 1;
+  // The chart value rank.model.id, with rank.model.revision.
+  string model = 2;
+  // Lowercase hex SHA-256 of the model manifest: one line
+  // "<sha256 of the file>  <path relative to the model directory>" for each
+  // file the loader reads, sorted by path, joined with "\n".
+  string checkpoint_sha256 = 3;
+}
+
+service RankService {
+  rpc Rerank(RerankRequest) returns (RerankResponse);
+}

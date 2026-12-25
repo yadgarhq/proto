@@ -29,6 +29,7 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/adrapi/v1`    | `AdrService` — the logic API over `AdrDbService`, served by `adr`                                                                              |
 | `yadgar/task/v1`      | `Task` + `TaskDbService` — addressed                                                                                                           |
 | `yadgar/recall/v1`    | `RetrievalProviderService` fanout contract + `RecallService`                                                                                   |
+| `yadgar/rank/v1`      | `RankService` — cross-encoder `Rerank` over the union recall collects                                                                          |
 | `yadgar/audit/v1`     | `WriteEvent` / `ReadEvent` + `AuditDbService`                                                                                                  |
 | `yadgar/project/v1`   | `Project` + `ProjectDbService` + `ProjectService` — hierarchical paths, `ResolveProject`, both tiers in one file                               |
 | `yadgar/tag/v1`       | `Tag` + `TagDbService` — the canonical vocabulary, `ResolveTags`                                                                               |
@@ -36,6 +37,10 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/profile/v1`   | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                                      |
 | `yadgar/viz/v1`       | `Dashboard` + `VizDbService` — coexisting, not resolved                                                                                        |
 | `yadgar/queue/v1`     | `Notice` + `QueueDbService` — claim-and-ack, addressed to a project                                                                            |
+
+Package naming (ADR-1652): a module with no `-db` twin names its package `<x>/v1`
+(`recall/v1`, `rank/v1`). The `api` suffix appears only where a `-db` twin owns the
+bare name (`memoryapi/v1` beside `memory/v1`).
 
 `AgentPrompt`, `Block`, and `Bookmark` follow `yadgar/adr/v1` exactly (addressed,
 no provider). `Entity` / `Relationship` follow `yadgar/memory/v1` (ranked,
