@@ -25,9 +25,10 @@
 // 255 characters, and an anchor_reason over 1,024 bytes.
 //
 // IDEMPOTENCY: a repeated key with the same payload replays the first answer
-// (D9), except on AdjustHeat. A replay is promised only within the replay
-// window; memory-db prunes older AdjustHeat claims. The window is the memory
-// module's, and its length is not stated here (ADR-1722 BGQ11).
+// (D9), except that on AdjustHeat a replay is bounded: a replay is promised
+// only within the replay window; memory-db prunes older AdjustHeat claims.
+// The window is the memory module's, and its length is not stated here
+// (ADR-1722 BGQ11).
 //
 // memory-db enforces, and this service passes through unchanged: the CAS
 // refusal FAILED_PRECONDITION; a differing payload under a used key, or a key
@@ -173,6 +174,11 @@ message RemoveMemoryResponse {}
 // included, and no name at all (a listener with client authentication off,
 // or no client certificate), is refused with PERMISSION_DENIED before any
 // upstream call.
+//
+// Precedence: the caller gate first. A caller other than `heat-caller` gets
+// PERMISSION_DENIED before any other check, an empty key included. Then
+// reach: a seeded memory that is missing, deleted, expired or out of reach
+// answers NOT_FOUND, never FAILED_PRECONDITION.
 //
 // A seeded memory refuses AdjustHeat: once memory-db stores an origin, the
 // answer is FAILED_PRECONDITION with no reason token (ADR-1708). Every other

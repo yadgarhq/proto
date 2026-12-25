@@ -16,16 +16,16 @@
 //     replay is promised only within the replay window; memory-db prunes
 //     older AdjustHeat claims. The window is the memory module's, and its
 //     length is not stated here. A repeated AdjustHeat key after its claim
-//     is pruned moves heat again. Every other RPC's claim is never pruned.
+//     is pruned moves heat again.
 //   - Reads (GetMemory, BatchGetMemories, ListMemories, SearchMemories) refuse a Scope whose
 //     owner_reads_own_record states no value with INVALID_ARGUMENT, as
 //     yadgar.common.v1.Scope states.
 //   - Read reach: the D12 ladder, ADR-0522's owner arm, and the PROJECT arm
-//     (ADR-1672): a PROJECT-visible memory is readable inside the Scope's
-//     project set. The PROJECT arm applies only when memory-db's chart states
-//     that the gateway enforces project membership and org grants
-//     (projectValidation enforcing); otherwise a PROJECT memory reads as
-//     owner-only (MO17). Write reach is the owner.
+//     (ADR-1672): a PROJECT-visible memory is readable inside
+//     Scope.project_id (equality, not the read set). The PROJECT arm applies
+//     only when memory-db's chart states that the gateway enforces project
+//     membership and org grants (projectValidation enforcing); otherwise a
+//     PROJECT memory reads as owner-only (MO17). Write reach is the owner.
 //   - A memory that is soft-deleted, or whose valid_until has passed, is
 //     hidden from every read and refuses every write, exactly as a missing
 //     one (ADR-1637).
@@ -111,11 +111,12 @@ message CreateMemoryRequest {
   // project (yadgar.project.v1.ProjectKind PRIVATE or LOCAL, ADR-1781) or
   // with no project (ADR-1672). A project whose kind memory-db cannot
   // establish stores PRIVATE (fail closed). PROJECT set in an owned project
-  // is readable inside that project like any PROJECT memory: memory-db's
-  // PROJECT arm is project equality with Scope.project_id, and it never reads
-  // the project's kind. It is owner-only in effect because the gateway admits
-  // only the owner into an owned project (its project membership check,
-  // ADR-1781).
+  // is readable inside that project like any PROJECT memory, when the PROJECT
+  // arm applies (projectValidation enforcing, MO17; otherwise it reads as
+  // owner-only). memory-db's PROJECT arm is equality with Scope.project_id,
+  // and it never reads the project's kind for read reach. It is owner-only in
+  // effect on the gateway path, because the gateway admits only the owner
+  // into an owned project (its project membership check, ADR-1781).
   Memory memory = 3;
 }
 // The envelope only. The caller sent the content and does not need it echoed;
@@ -258,6 +259,11 @@ message DeleteMemoryResponse {}
 //   - A non-finite delta (NaN or an infinity) is INVALID_ARGUMENT.
 //   - A result that is not finite is INVALID_ARGUMENT, and nothing is stored.
 //   - heat is not clamped at 0: a negative result is stored.
+//   - A seeded memory refuses AdjustHeat (ADR-1708): once memory-db stores an
+//     origin, AdjustHeat on a seeded memory is FAILED_PRECONDITION with no
+//     reason token.
+// Precedence: reach first. A seeded memory that is missing, soft-deleted,
+// expired or out of reach answers NOT_FOUND, never FAILED_PRECONDITION.
 // The payload the key covers: id, decay and delta.
 message AdjustHeatRequest {
   // A replay is promised only within the replay window; memory-db prunes
@@ -294,9 +300,7 @@ service MemoryDbService {
   // nothing, heat included.
   rpc SearchMemories(SearchMemoriesRequest) returns (SearchMemoriesResponse);
   // Moves heat without a version bump (ADR-1637); every rule is on
-  // AdjustHeatRequest. A seeded memory refuses AdjustHeat (ADR-1708): once
-  // memory-db stores an origin, AdjustHeat on a seeded memory is
-  // FAILED_PRECONDITION with no reason token. Only memory calls it, for the
-  // heat module (ADR-1720).
+  // AdjustHeatRequest, the seeded-memory refusal (ADR-1708) included. Only
+  // memory calls it, for the heat module (ADR-1720).
   rpc AdjustHeat(AdjustHeatRequest) returns (AdjustHeatResponse);
 }
