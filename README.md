@@ -29,6 +29,7 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/adrapi/v1`    | `AdrService` — the logic API over `AdrDbService`, served by `adr`                                                                              |
 | `yadgar/task/v1`      | `Task` + `TaskDbService` — addressed                                                                                                           |
 | `yadgar/recall/v1`    | `RetrievalProviderService` fanout contract + `RecallService`                                                                                   |
+| `yadgar/embed/v1`     | `EmbedService` — `Embed` turns texts into L2-normalised vectors for one model                                                                  |
 | `yadgar/rank/v1`      | `RankService` — cross-encoder `Rerank` over the union recall collects                                                                          |
 | `yadgar/audit/v1`     | `WriteEvent` / `ReadEvent` / `AuthEvent` + `AuditDbService`                                                                                    |
 | `yadgar/auditapi/v1`  | `AuditService` — the logic API over `AuditDbService`, served by `audit`; `ListAuthEvents`                                                      |
