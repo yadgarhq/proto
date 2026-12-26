@@ -390,6 +390,13 @@ message RemoveTaskResponse {}
 //
 // CreateTask DOES NO LOOKUP. It reads nothing before the store, so the store's
 // claim already replays a same-key retry.
+//
+// task-db keeps the claim of each idempotency key for at least the replay
+// window. The window is `retention.claimDays`, a chart value that every install
+// sets and that has no default. After the window the claim may be gone, and
+// the same key is a new write: a CreateTask creates a second task, and an
+// EditTask, TransitionTask or RemoveTask is refused on its expect_version. A
+// caller that retries later than the window must read before it writes again.
 service TaskService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
   rpc ReadTask(ReadTaskRequest) returns (ReadTaskResponse);
