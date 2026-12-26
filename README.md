@@ -30,7 +30,8 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/task/v1`      | `Task` + `TaskDbService` — addressed                                                                                                           |
 | `yadgar/recall/v1`    | `RetrievalProviderService` fanout contract + `RecallService`                                                                                   |
 | `yadgar/rank/v1`      | `RankService` — cross-encoder `Rerank` over the union recall collects                                                                          |
-| `yadgar/audit/v1`     | `WriteEvent` / `ReadEvent` + `AuditDbService`                                                                                                  |
+| `yadgar/audit/v1`     | `WriteEvent` / `ReadEvent` / `AuthEvent` + `AuditDbService`                                                                                    |
+| `yadgar/auditapi/v1`  | `AuditService` — the logic API over `AuditDbService`, served by `audit`; `ListAuthEvents`                                                      |
 | `yadgar/project/v1`   | `Project` + `ProjectDbService` + `ProjectService` — hierarchical paths, `ResolveProject`, both tiers in one file                               |
 | `yadgar/tag/v1`       | `Tag` + `TagDbService` — the canonical vocabulary, `ResolveTags`                                                                               |
 | `yadgar/tagapi/v1`    | `TagService` — the logic API over `TagDbService`, served by `tag`                                                                              |

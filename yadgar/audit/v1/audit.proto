@@ -155,9 +155,74 @@ message QueryAuditResponse {
   string next_page_token = 3;
 }
 
+// A sign-in surface reached with no credential (D72). Slice 1 records these
+// two only (ADR-1699; plans/the-audit-module.md, AQ7).
+enum AuthKind {
+  AUTH_KIND_UNSPECIFIED = 0;
+  AUTH_KIND_LOGIN = 1;
+  AUTH_KIND_ENROL = 2;
+}
+
+// Success or failure and NOTHING FINER (ADR-0569): a reason in the trail is
+// the account-enumeration oracle ADR-0507 closed at the gateway.
+enum AuthOutcome {
+  AUTH_OUTCOME_UNSPECIFIED = 0;
+  AUTH_OUTCOME_SUCCESS = 1;
+  AUTH_OUTCOME_FAILURE = 2;
+}
+
+// The third audit class (D94, ADR-1700). Written to iam-db's outbox in the
+// credential's transaction on success, and in a transaction of its own on
+// failure; relayed as a NATS request; at-least-once, so a consumer keys on
+// `id`. Recorded for every team: a failure resolves no team (D25's toggle
+// cannot apply).
+//
+// Like WriteEvent and ReadEvent it carries no Meta and numbers its fields from
+// one: audit rows are exempt from the envelope (D25).
+message AuthEvent {
+  string id = 1; // yadgar:auth-event:<uuidv7>
+  google.protobuf.Timestamp occurred_at = 2;
+  AuthKind kind = 3;
+  AuthOutcome outcome = 4;
+  // SELF-ASSERTED, NEVER ATTESTED (ADR-0569). The identity was proved by the
+  // password or the enrolment secret this event records; no credential
+  // existed to attest it. It is NOT WriteEvent.actor_user_id and a reader
+  // never maps one onto the other (ADR-0512). Absent on FAILURE, always.
+  optional string self_asserted_user_id = 5;
+  // The address the gateway ATTRIBUTED (gateway src/source.rs), and only
+  // that. Absent when the deployment declares no trust boundary or the peer
+  // is not a declared proxy. NEVER the empty string.
+  optional string source_addr = 6;
+}
+
+// The event id is the idempotency key (D25): a repeat of one id is a replay
+// and returns the original outcome.
+message RecordAuthEventRequest {
+  AuthEvent event = 1;
+}
+message RecordAuthEventResponse {
+  string id = 1;
+}
+
+message ListAuthEventsRequest {
+  optional google.protobuf.Timestamp since = 1; // inclusive
+  optional google.protobuf.Timestamp until = 2; // exclusive
+  optional string source_addr = 3;
+  optional string self_asserted_user_id = 4;
+  optional AuthOutcome outcome = 5;
+  uint32 page_size = 6; // 0 = 100; at most 500
+  string page_token = 7;
+}
+message ListAuthEventsResponse {
+  repeated AuthEvent events = 1;
+  string next_page_token = 2; // empty on the last page
+}
+
 // Writes are retained permanently by default with configurable retention;
 // reads are rotated on a window. The two are stored separately so a
 // high-volume rotating dataset and a permanent one do not share reclamation.
 service AuditDbService {
   rpc QueryAudit(QueryAuditRequest) returns (QueryAuditResponse);
+  rpc RecordAuthEvent(RecordAuthEventRequest) returns (RecordAuthEventResponse);
+  rpc ListAuthEvents(ListAuthEventsRequest) returns (ListAuthEventsResponse);
 }
