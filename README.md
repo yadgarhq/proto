@@ -38,6 +38,8 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/tagapi/v1`         | `TagService` — the logic API over `TagDbService`, served by `tag`                                                                                       |
 | `yadgar/agentprompt/v1`    | `AgentPrompt` + `AgentPromptDbService` — addressed, deliberately no provider                                                                            |
 | `yadgar/agentpromptapi/v1` | `AgentPromptService` — the logic API over `AgentPromptDbService`, served by `agent-prompt`                                                              |
+| `yadgar/block/v1`          | `Block` + `BlockDbService` — addressed, deliberately no provider; `ListBlocks`, `ResolveBlocks`                                                         |
+| `yadgar/blockapi/v1`       | `BlockService` — the logic API over `BlockDbService`, served by `block`                                                                                 |
 | `yadgar/profile/v1`        | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                                               |
 | `yadgar/viz/v1`            | `Dashboard` + `VizDbService` — coexisting, not resolved                                                                                                 |
 | `yadgar/queue/v1`          | `Notice` + `QueueDbService` — claim-and-ack, addressed to a project                                                                                     |
