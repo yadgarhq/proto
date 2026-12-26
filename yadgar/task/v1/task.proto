@@ -293,7 +293,7 @@ service TaskDbService {
   // WRITE_RPC_UPDATE_TASK or WRITE_RPC_DELETE_TASK that hits a CreateTask
   // claim is refused as another write RPC.
   //
-  // KEYS ARE KEPT INDEFINITELY; no purge exists. If one is ever added, a
-  // purged key is a miss.
+  // KEYS ARE KEPT FOR THE REPLAY WINDOW, `retention.claimDays`, and then the
+  // claim sweep erases them. A key the sweep has erased is a miss.
   rpc LookupWrite(LookupWriteRequest) returns (LookupWriteResponse);
 }
