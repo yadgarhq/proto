@@ -18,11 +18,13 @@
 // On every RPC, a call whose caller's deadline (grpc-timeout) has passed
 // answers DEADLINE_EXCEEDED or CANCELLED (ADR-1019).
 //
-// THE REPLAY WINDOW (ADR-1722). The write requests in this file (CreateBlock,
-// UpdateBlock, DeleteBlock) carry an idempotency key. A committed key replays
-// its recorded outcome while its claim lives. block-db keeps the claim for at
-// least the days its chart value retention.claimDays sets. After that the key is
-// new. A later change to the sweep changes no shipped contract.
+// THE REPLAY WINDOW (ADR-1722). block-db keeps the claim of each idempotency
+// key for at least the replay window. The window is `retention.claimDays`, a
+// chart value that every install sets and that has no default. After the
+// window the claim may be gone, and the same key is a new write: a CreateBlock
+// of a live name is ALREADY_EXISTS, and an UpdateBlock or DeleteBlock is
+// refused on its expect_version. A caller that retries later than the window
+// must read before it writes again.
 syntax = "proto3";
 
 package yadgar.block.v1;
@@ -72,13 +74,15 @@ message Ambiguous {
 
 message CreateBlockRequest {
   // THE REPLAY WINDOW (ADR-1722): a committed key replays while its claim
-  // lives, at least the days block-db's retention.claimDays sets; after that
-  // the key is new.
+  // lives, at least the days block-db's retention.claimDays sets.
   yadgar.common.v1.Idempotency idempotency = 1;
   yadgar.common.v1.Scope scope = 2;
   // ^[a-z][a-z0-9_-]{0,63}$ (ADR-1640), else INVALID_ARGUMENT. A live name of
-  // the same owner, level and project is ALREADY_EXISTS. A name that a higher
-  // level holds is accepted: the new row is shadowed from the start.
+  // the same owner, level and project is ALREADY_EXISTS, naming its URN. A
+  // name that a live SYSTEM, ORG or caller's TEAM row holds is also
+  // ALREADY_EXISTS, naming that row's URN (BQ12, seeds OR4 (c)). A name that
+  // only a STARTER row holds is created: it is an overlay. A governed row
+  // that arrives after the create still shadows the row.
   string name = 3;
   // 1 to 8,192. Zero means 2,048 (ADR-1689).
   uint32 byte_cap = 4;
