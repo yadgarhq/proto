@@ -38,6 +38,7 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/profile/v1`   | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                                      |
 | `yadgar/viz/v1`       | `Dashboard` + `VizDbService` — coexisting, not resolved                                                                                        |
 | `yadgar/queue/v1`     | `Notice` + `QueueDbService` — claim-and-ack, addressed to a project                                                                            |
+| `yadgar/heatdb/v1`    | `HeatDbService` — the single-runner lease of heat: `AcquireLease`, `RenewLease`, `ReleaseLease`                                                |
 
 Package naming (ADR-1652): a module with no `-db` twin names its package `<x>/v1`
 (`recall/v1`, `rank/v1`). The `api` suffix appears only where a `-db` twin owns the

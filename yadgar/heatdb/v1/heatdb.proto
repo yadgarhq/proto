@@ -1,0 +1,116 @@
+// The single-runner lease of heat (ADR-1722 BGQ9, ADR-1842 OR2 (a)). heat runs
+// as a Deployment with two replicas. One row in heat-db says which replica acts.
+// heat-db owns that row (`heat_lease`: holder, expiry, last completed date).
+// Only heat calls this service (ADR-0610). No other module reaches heat-db.
+//
+// THREE VERBS AND NO OTHER: AcquireLease, RenewLease and ReleaseLease. They
+// are the whole of the `Lease` trait in heat (`try_acquire`, `renew`,
+// `release`). A new verb is a new decision.
+//
+// NO IDEMPOTENCY KEY, NO SCOPE, NO expect_version. This is a recorded exception
+// to the D9 and D8 rules, and the reasons are these:
+//   - The holder name is the key. Each verb is idempotent by its holder: a
+//     repeat by the same holder reaches the same state. A D9 key would need a
+//     claim table, and heat-db has one table.
+//   - The lease belongs to the heat job, not to a user or a project, so there
+//     is no Scope to attest.
+//   - The row is a compare-and-set on the holder name and the expiry. A
+//     version would repeat what the holder name already proves.
+//
+// TIME IS heat-db's. The expiry is computed from heat-db's own clock when a
+// verb arrives. A caller never sends a time. Two replicas with different
+// clocks cannot both hold the lease.
+//
+// EVERY REFUSAL heat-db enforces is documented on the message it applies to
+// (ADR-1621). None carries a reason token: this service has no gateway on its
+// path, and the cross-module token list in yadgar/common/v1/common.proto has no
+// entry for it. A caller branches on the gRPC code. An unreachable heat-db
+// answers UNAVAILABLE or DEADLINE_EXCEEDED, and the caller treats the lease as
+// not held.
+syntax = "proto3";
+
+package yadgar.heatdb.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Take the lease, or take it again.
+//
+// The call succeeds when one of these is true:
+//   - no holder is recorded;
+//   - the recorded expiry has passed;
+//   - the recorded holder equals `holder` (a repeat extends the lease).
+// Then heat-db records `holder` and sets the expiry to its own now plus
+// `ttl_seconds`.
+//
+// REFUSALS:
+//   - another holder has an unexpired lease: FAILED_PRECONDITION. The response
+//     carries no holder name and no expiry. The caller tries again later.
+//   - `holder` is empty or longer than 128 bytes: INVALID_ARGUMENT.
+//   - `ttl_seconds` is outside 30 to 3600: INVALID_ARGUMENT. These are the
+//     bounds of heat's `lease.ttlSeconds` knob.
+message AcquireLeaseRequest {
+  // The name of the caller. heat sends one stable name for each replica, for
+  // example the pod name. It is not a secret and not an identity.
+  string holder = 1;
+  int32 ttl_seconds = 2;
+}
+message AcquireLeaseResponse {
+  // The new expiry, on heat-db's clock.
+  google.protobuf.Timestamp expires_at = 1;
+  // The UTC date (YYYY-MM-DD) of the last pass a holder reported complete with
+  // ReleaseLease. Empty when no pass has been reported.
+  string last_completed_date = 2;
+}
+
+// Extend a lease the caller holds.
+//
+// The call succeeds only when the recorded holder equals `holder` AND the
+// recorded expiry has not passed. heat-db then sets the expiry to its own now
+// plus `ttl_seconds`.
+//
+// REFUSALS:
+//   - the recorded holder is not `holder`, or no holder is recorded:
+//     FAILED_PRECONDITION. The caller has lost the lease and stops.
+//   - the recorded holder is `holder` but the expiry has passed:
+//     FAILED_PRECONDITION. An expired lease is lost even when no other
+//     replica has taken it. The caller calls AcquireLease again.
+//   - `holder` or `ttl_seconds` is invalid: INVALID_ARGUMENT, as for
+//     AcquireLeaseRequest.
+message RenewLeaseRequest {
+  string holder = 1;
+  int32 ttl_seconds = 2;
+}
+message RenewLeaseResponse {
+  google.protobuf.Timestamp expires_at = 1;
+  string last_completed_date = 2;
+}
+
+// Give the lease up, and optionally report a completed pass.
+//
+// The call succeeds when the recorded holder equals `holder`, expired or not.
+// heat-db then clears the holder and the expiry. A release on a row with no
+// recorded holder succeeds and changes nothing, so a retry after a lost answer
+// is harmless.
+//
+// `completed_date` is the UTC date (YYYY-MM-DD) of a pass that finished. When
+// it is not empty, heat-db records it in the same statement as the release.
+// When it is empty, the recorded date does not change. heat-db never moves the
+// recorded date to an earlier date than the one it holds.
+//
+// REFUSALS:
+//   - the recorded holder is another name: FAILED_PRECONDITION. Nothing
+//     changes, and the date is not recorded.
+//   - `holder` is empty or longer than 128 bytes: INVALID_ARGUMENT.
+//   - `completed_date` is not empty and is not a valid YYYY-MM-DD date:
+//     INVALID_ARGUMENT.
+message ReleaseLeaseRequest {
+  string holder = 1;
+  string completed_date = 2;
+}
+message ReleaseLeaseResponse {}
+
+service HeatDbService {
+  rpc AcquireLease(AcquireLeaseRequest) returns (AcquireLeaseResponse);
+  rpc RenewLease(RenewLeaseRequest) returns (RenewLeaseResponse);
+  rpc ReleaseLease(ReleaseLeaseRequest) returns (ReleaseLeaseResponse);
+}
