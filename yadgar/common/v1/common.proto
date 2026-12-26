@@ -769,3 +769,7 @@ enum Level {
 //   SEEDED_READ_ONLY            FAILED_PRECONDITION: an edit or remove of a row
 //                               that the seeder writes (yadgar.agentpromptapi.v1;
 //                               ADR-1706).
+//   BLOCK_BUDGET                RESOURCE_EXHAUSTED: a block create, or an edit
+//                               that raises byte_cap, takes the owner over 10
+//                               live blocks or 16,384 bytes of byte_cap in one
+//                               project (yadgar.blockapi.v1; ADR-1689).
