@@ -97,7 +97,7 @@ repos:
       - id: buf-breaking
         alias: buf-breaking-major
         name: buf breaking (v8.0.0, the major's first tag)
-        args: [--against, .git#tag=v8.0.0]
+        args: [--against, .git#tag=v9.0.0]
 
   # THE PREVIOUS TAG, RESOLVED WHEN THE HOOK RUNS. `git describe --tags
   # --abbrev=0` is the newest tag reachable from HEAD, which is what the constant
