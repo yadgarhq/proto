@@ -259,8 +259,7 @@ message LookupWriteResponse {
 // window. The window is `retention.claimDays`, a chart value that every install
 // sets and that has no default. After the window the claim may be gone, and
 // the same key is a new write: a CreateTask creates a second task, and an
-// UpdateTask or DeleteTask is refused on its expect_version, or answers
-// NOT_FOUND when the task is gone (see the erase on DeleteTask). A caller that
+// UpdateTask or DeleteTask is refused on its expect_version. A caller that
 // retries later than the window must read before it writes again.
 service TaskDbService {
   rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
@@ -278,9 +277,10 @@ service TaskDbService {
   // replayed from its claim for as long as the claim is kept (see the replay
   // window on the service), and the claim does not need the row, so the retry
   // answers as the first attempt did. Once the claim is gone, the same key is
-  // a new write, and it answers NOT_FOUND because the id no longer exists. It
-  // does not answer on its expect_version. This NOT_FOUND is the answer for an
-  // id that never existed. It does not show that the call ran before.
+  // a new write, and it is refused with FAILED_PRECONDITION, with the same
+  // code and the same text as for an id that never existed. That refusal does
+  // not show whether the delete ran before. A caller that needs to know reads
+  // first: the read answers NOT_FOUND.
   rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse);
 
   // Look up a write's claim by its idempotency key (ADR-1051).
