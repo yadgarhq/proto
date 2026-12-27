@@ -19,31 +19,32 @@ concurrently (D15), and the version is part of the service name
 
 ## What is here
 
-| Path                       | Contents                                                                                                                                                |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yadgar/common/v1`         | `Meta`, `Visibility`, `Scope`, `ScopeProjectClass`, `Idempotency`, `Level`, `InheritedSetting`, `SettingValue`, `SettingScope` — imported by everything |
-| `yadgar/memory/v1`         | `Memory` + `MemoryDbService` — ranked, implements the provider contract                                                                                 |
-| `yadgar/memoryapi/v1`      | `MemoryService` — the logic API over `MemoryDbService`, served by `memory`                                                                              |
-| `yadgar/wiki/v1`           | `WikiPage` + `WikiDbService` — ranked                                                                                                                   |
-| `yadgar/adr/v1`            | `Adr` + `AdrDbService` — addressed, deliberately no provider                                                                                            |
-| `yadgar/adrapi/v1`         | `AdrService` — the logic API over `AdrDbService`, served by `adr`                                                                                       |
-| `yadgar/task/v1`           | `Task` + `TaskDbService` — addressed                                                                                                                    |
-| `yadgar/recall/v1`         | `RetrievalProviderService` fanout contract + `RecallService`                                                                                            |
-| `yadgar/embed/v1`          | `EmbedService` — `Embed` turns texts into L2-normalised vectors for one model                                                                           |
-| `yadgar/rank/v1`           | `RankService` — cross-encoder `Rerank` over the union recall collects                                                                                   |
-| `yadgar/audit/v1`          | `WriteEvent` / `ReadEvent` / `AuthEvent` + `AuditDbService`                                                                                             |
-| `yadgar/auditapi/v1`       | `AuditService` — the logic API over `AuditDbService`, served by `audit`; `ListAuthEvents`                                                               |
-| `yadgar/project/v1`        | `Project` + `ProjectDbService` + `ProjectService` — hierarchical paths, `ResolveProject`, both tiers in one file                                        |
-| `yadgar/tag/v1`            | `Tag` + `TagDbService` — the canonical vocabulary, `ResolveTags`                                                                                        |
-| `yadgar/tagapi/v1`         | `TagService` — the logic API over `TagDbService`, served by `tag`                                                                                       |
-| `yadgar/agentprompt/v1`    | `AgentPrompt` + `AgentPromptDbService` — addressed, deliberately no provider                                                                            |
-| `yadgar/agentpromptapi/v1` | `AgentPromptService` — the logic API over `AgentPromptDbService`, served by `agent-prompt`                                                              |
-| `yadgar/block/v1`          | `Block` + `BlockDbService` — addressed, deliberately no provider; `ListBlocks`, `ResolveBlocks`                                                         |
-| `yadgar/blockapi/v1`       | `BlockService` — the logic API over `BlockDbService`, served by `block`                                                                                 |
-| `yadgar/profile/v1`        | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                                               |
-| `yadgar/viz/v1`            | `Dashboard` + `VizDbService` — coexisting, not resolved                                                                                                 |
-| `yadgar/queue/v1`          | `Notice` + `QueueDbService` — claim-and-ack, addressed to a project                                                                                     |
-| `yadgar/heatdb/v1`         | `HeatDbService` — the single-runner lease of heat: `AcquireLease`, `RenewLease`, `ReleaseLease`                                                         |
+| Path                       | Contents                                                                                                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yadgar/common/v1`         | `Meta`, `Visibility`, `Scope`, `ScopeProjectClass`, `Idempotency`, `Level`, `InheritedSetting`, `SettingValue`, `SettingScope` — imported by everything                          |
+| `yadgar/memory/v1`         | `Memory` + `MemoryDbService` — ranked, implements the provider contract                                                                                                          |
+| `yadgar/memoryapi/v1`      | `MemoryService` — the logic API over `MemoryDbService`, served by `memory`                                                                                                       |
+| `yadgar/wiki/v1`           | `WikiPage` + `WikiDbService` — ranked                                                                                                                                            |
+| `yadgar/adr/v1`            | `Adr` + `AdrDbService` — addressed, deliberately no provider                                                                                                                     |
+| `yadgar/adrapi/v1`         | `AdrService` — the logic API over `AdrDbService`, served by `adr`                                                                                                                |
+| `yadgar/task/v1`           | `Task` + `TaskDbService` — addressed                                                                                                                                             |
+| `yadgar/recall/v1`         | `RetrievalProviderService` fanout contract + `RecallService`                                                                                                                     |
+| `yadgar/embed/v1`          | `EmbedService` — `Embed` turns texts into L2-normalised vectors for one model                                                                                                    |
+| `yadgar/rank/v1`           | `RankService` — cross-encoder `Rerank` over the union recall collects                                                                                                            |
+| `yadgar/audit/v1`          | `WriteEvent` / `ReadEvent` / `AuthEvent` + `AuditDbService`                                                                                                                      |
+| `yadgar/auditapi/v1`       | `AuditService` — the logic API over `AuditDbService`, served by `audit`; `ListAuthEvents`                                                                                        |
+| `yadgar/project/v1`        | `Project` + `ProjectDbService` + `ProjectService` — hierarchical paths, `ResolveProject`, both tiers in one file                                                                 |
+| `yadgar/tag/v1`            | `Tag` + `TagDbService` — the canonical vocabulary, `ResolveTags`                                                                                                                 |
+| `yadgar/tagapi/v1`         | `TagService` — the logic API over `TagDbService`, served by `tag`                                                                                                                |
+| `yadgar/agentprompt/v1`    | `AgentPrompt` + `AgentPromptDbService` — addressed, deliberately no provider                                                                                                     |
+| `yadgar/agentpromptapi/v1` | `AgentPromptService` — the logic API over `AgentPromptDbService`, served by `agent-prompt`                                                                                       |
+| `yadgar/block/v1`          | `Block` + `BlockDbService` — addressed, deliberately no provider; `ListBlocks`, `ResolveBlocks`                                                                                  |
+| `yadgar/blockapi/v1`       | `BlockService` — the logic API over `BlockDbService`, served by `block`                                                                                                          |
+| `yadgar/profile/v1`        | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                                                                        |
+| `yadgar/viz/v1`            | `Dashboard` + `VizDbService` — coexisting, not resolved                                                                                                                          |
+| `yadgar/queue/v1`          | `Notice`, `WriteJob` + `QueueDbService` — the write intake (`EnqueueWrite`, `ClaimWrites`, `SettleWrites`), notice delivery, four `WriteTarget`s and the seal                    |
+| `yadgar/queueapi/v1`       | `QueueService` + `WriteSinkService` — the logic API over `QueueDbService`, served by `queue`; a sink names the record a refusal collided with in the trailer `yadgar-target-urn` |
+| `yadgar/heatdb/v1`         | `HeatDbService` — the single-runner lease of heat: `AcquireLease`, `RenewLease`, `ReleaseLease`                                                                                  |
 
 Package naming (ADR-1652): a module with no `-db` twin names its package `<x>/v1`
 (`recall/v1`, `rank/v1`). The `api` suffix appears only where a `-db` twin owns the
