@@ -16,7 +16,8 @@
 // status and writes nothing (ADR-1644). On a read, wiki maps the stored ids
 // to names with one BatchGetTags call and fails open (ADR-1800).
 //
-// REFUSALS wiki adds, before any upstream call that writes:
+// REFUSALS wiki adds. The INVALID_ARGUMENT and RESOURCE_EXHAUSTED refusals
+// below come before any upstream call that writes:
 //   - INVALID_ARGUMENT: an empty idempotency key on a write, or a key longer
 //     than 255 characters; a field over its bound (the bounds on
 //     yadgar.wiki.v1.WikiPage); the mask and patch rules on
@@ -29,7 +30,8 @@
 //     finish (size or deadline), and nothing is written.
 //   - FAILED_PRECONDITION with VERSION_MISMATCH, BODY_SHA256_MISMATCH,
 //     PATCH_COUNT_MISMATCH or PATCH_RESULT_TOO_LARGE, as EditWikiPageRequest
-//     states.
+//     and RemoveWikiPageRequest state. These follow wiki's read of the page;
+//     VERSION_MISMATCH can also mark the store's CAS refusal.
 //
 // IDEMPOTENCY: a repeated key with the same payload replays the first answer
 // (D9). wiki passes the caller's key to wiki-db unchanged.
