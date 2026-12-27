@@ -25,7 +25,7 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/memory/v1`         | `Memory` + `MemoryDbService` — ranked, implements the provider contract                                                                                                          |
 | `yadgar/memoryapi/v1`      | `MemoryService` — the logic API over `MemoryDbService`, served by `memory`                                                                                                       |
 | `yadgar/wiki/v1`           | `WikiPage` + `WikiDbService` — ranked; `ListWikiPages`, `ListWikiPageVersions`, `GetWikiPageVersion`, `LookupWrite`                                                              |
-| `yadgar/wikiapi/v1`        | `WikiService` — the logic API over `WikiDbService`, served by `wiki`; `BodyPatch`                                                                                                |
+| `yadgar/wikiapi/v1`        | `WikiService` — the logic API over `WikiDbService`, served by `wiki`; `SubmitWikiPage` is the queued create; `BodyPatch`; `wiki` also serves `WriteSinkService`                  |
 | `yadgar/adr/v1`            | `Adr` + `AdrDbService` — addressed, deliberately no provider                                                                                                                     |
 | `yadgar/adrapi/v1`         | `AdrService` — the logic API over `AdrDbService`, served by `adr`                                                                                                                |
 | `yadgar/task/v1`           | `Task` + `TaskDbService` — addressed                                                                                                                                             |
