@@ -14,9 +14,14 @@ package yadgar.queueapi.v1;
 import "yadgar/common/v1/common.proto";
 import "yadgar/queue/v1/queue.proto";
 
-// As yadgar.queue.v1.EnqueueWriteRequest. A replay is promised only while the
-// job row exists; after the job has ended, the claim may be gone (ADR-1722
-// BGQ11).
+// As yadgar.queue.v1.EnqueueWriteRequest.
+// queue-db deletes the job row when the job ends (applied, refused or given
+// up), and the row's unique key is the only claim of the key, so the claim
+// ends with the job. A replay (the same job id) is promised only while the
+// job is pending. After the job ends, the same key enqueues a new job with a
+// new job id, and the sink's own D9 claim decides whether the write applies
+// again: memory-db replays an identical create it already applied, so no
+// second memory is written (ADR-1722 BGQ11).
 message EnqueueWriteRequest {
   yadgar.common.v1.Idempotency idempotency = 1;
   yadgar.common.v1.Scope scope = 2;

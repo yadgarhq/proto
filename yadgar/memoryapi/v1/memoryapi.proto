@@ -110,9 +110,14 @@ message SubmitMemoryRequest {
   // is INVALID_ARGUMENT (ADR-1637).
   optional string anchor_reason = 11;
 }
-// The write is queued, not applied (ADR-1701). A replay of the same key is
-// promised only while the job row exists in queue-db; after the job has ended,
-// the claim may be gone (ADR-1722 BGQ11).
+// The write is queued, not applied (ADR-1701).
+// queue-db deletes the job row when the job ends (applied, refused or given
+// up), and the row's unique key is the only claim of the key, so the claim
+// ends with the job. A replay (the same job id) is promised only while the
+// job is pending. After the job ends, the same key enqueues a new job with a
+// new job id, and the sink's own D9 claim decides whether the write applies
+// again: memory-db replays an identical create it already applied, so no
+// second memory is written (ADR-1722 BGQ11).
 message SubmitMemoryResponse {
   string idempotency_key = 1; // the key the write was queued under
   string job_id = 2; // yadgar:write-job:<uuidv7> (ADR-1701)
