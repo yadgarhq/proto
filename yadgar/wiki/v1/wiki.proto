@@ -418,13 +418,14 @@ message LookupWriteResponse {
 // `exclude_ids` or `require_tags` entry that names no page matches nothing.
 //
 // A PRIVATE page of another user and a deleted page are never returned, and
-// neither is a PROJECT page whose project arm is off (file header, read
-// reach). wiki-db makes no tag call: `require_tags` holds alias-expanded tag
+// neither is a PROJECT page of another user, when the PROJECT arm is off (file
+// header, read reach). wiki-db makes no tag call: `require_tags` holds alias-expanded tag
 // id sets (ADR-1796, ADR-1799).
 message SearchWikiPagesRequest {
   yadgar.common.v1.Scope scope = 1;
   string query_text = 2;
-  // 0 -> 20; above 200 -> 200.
+  // 0 -> 20; above 200 -> 200. A negative value is clamped like 0, to 20; it
+  // is not refused.
   int32 limit = 3;
   repeated string exclude_ids = 4;
   // As ListWikiPagesRequest.require_tags: a page qualifies when its stored
@@ -436,8 +437,8 @@ message SearchWikiPagesRequest {
 // one hit per page.
 message WikiHit {
   string id = 1;
-  // The chunk text, at most 1,024 bytes, cut on a character boundary. Never
-  // the page prefix.
+  // The best-matching chunk's text, at most 1,024 bytes, cut on a char
+  // boundary.
   string snippet = 2;
   // BM25 from pg_textsearch (ADR-1638). Higher is better.
   double score = 3;
@@ -463,10 +464,11 @@ message SearchWikiPagesResponse {
 // REFUSALS wiki-db raises (ADR-1621):
 //   - A Scope whose owner_reads_own_record states no value is
 //     INVALID_ARGUMENT.
-//   - NOT_FOUND, with one message text for all three cases, when the page is
-//     a PRIVATE page of another user, or is deleted, or has no section with
-//     this anchor. The caller cannot tell the cases apart. A PROJECT page
-//     whose project arm is off (file header, read reach) is NOT_FOUND too.
+//   - An unknown, deleted or out-of-reach page (for example a PRIVATE page of
+//     another user, a TEAM or ORG page out of reach, or a PROJECT page of
+//     another user when the PROJECT arm is off), an unknown or empty id, or an
+//     anchor the page does not have, is NOT_FOUND with one message text. The
+//     caller cannot tell the cases apart.
 message GetWikiPageSectionRequest {
   yadgar.common.v1.Scope scope = 1;
   string id = 2;
