@@ -414,13 +414,13 @@ message LookupWriteResponse {
 // REFUSALS wiki-db raises (ADR-1621):
 //   - A Scope whose owner_reads_own_record states no value is
 //     INVALID_ARGUMENT, as for every read in the file header.
-// No other request value is refused. `limit` is clamped, never refused. An
-// `exclude_ids` or `require_tags` entry that names no page matches nothing.
+// `limit` is clamped, never refused. An `exclude_ids` or `require_tags` entry
+// that names no page matches nothing.
 //
 // A PRIVATE page of another user and a deleted page are never returned, and
 // neither is a PROJECT page of another user, when the PROJECT arm is off (file
-// header, read reach). wiki-db makes no tag call: `require_tags` holds alias-expanded tag
-// id sets (ADR-1796, ADR-1799).
+// header, read reach). wiki-db makes no tag call: `require_tags` holds
+// alias-expanded tag id sets (ADR-1796, ADR-1799).
 message SearchWikiPagesRequest {
   yadgar.common.v1.Scope scope = 1;
   string query_text = 2;
