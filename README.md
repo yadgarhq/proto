@@ -51,9 +51,10 @@ Package naming (ADR-1652): a module with no `-db` twin names its package `<x>/v1
 (`recall/v1`, `rank/v1`). The `api` suffix appears only where a `-db` twin owns the
 bare name (`memoryapi/v1` beside `memory/v1`).
 
-`AgentPrompt`, `Block`, and `Bookmark` follow `yadgar/adr/v1` exactly (addressed,
-no provider). `Entity` / `Relationship` follow `yadgar/memory/v1` (ranked,
-graph-scored). They are omitted only to keep the draft reviewable.
+`Bookmark` follows `yadgar/adr/v1` exactly (addressed, no provider).
+`Entity` / `Relationship` follow `yadgar/memory/v1` (ranked, graph-scored). They
+are omitted only to keep the draft reviewable. `AgentPrompt` and `Block` are no
+longer omitted: see `yadgar/agentprompt/v1` and `yadgar/block/v1` above.
 
 Verified with `buf lint` and `buf build` (buf 1.72.0) — both clean, re-run after the
 D39–D46 amendments. The directory
