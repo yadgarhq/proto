@@ -46,6 +46,14 @@ message Adr {
   // References to records outside this module, stored verbatim and resolved
   // by nothing, e.g. "urn:yadgar:ledger:yadgarhq/docs:803".
   repeated string legacy_supersedes = 29;
+  // OUTPUT ONLY. 32 raw SHA-256 bytes of the record's caller-written fields in
+  // the canonical form of the adr plan ("The digest", AO8): title, decided_on,
+  // context, decision, rationale, alternatives_rejected, consequences,
+  // revisit_trigger, subsystem, supersedes, legacy_supersedes, each as a
+  // 4-byte big-endian item count then length-prefixed UTF-8 items. Written on
+  // create and on every UpdateAdr; unchanged by a transition. A request that
+  // sets it is refused.
+  bytes fields_sha256 = 30;
 }
 
 message CreateAdrRequest {
