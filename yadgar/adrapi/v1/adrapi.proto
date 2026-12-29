@@ -31,6 +31,12 @@ message AdrFields {
   string subsystem = 10;
   repeated AdrRef supersedes = 11;
   repeated string legacy_supersedes = 12;
+  // CREATE ONLY; a mask that names it is refused on edit (AO15). Unset takes
+  // the default from Scope.project_class (ADR-1672, ADR-1818): PROJECT for an
+  // org project with a non-empty Scope.project_id, PRIVATE otherwise. A writer
+  // may set PRIVATE or PROJECT; any other value is INVALID_ARGUMENT, and so is
+  // PROJECT with an empty Scope.project_id.
+  yadgar.common.v1.Visibility visibility = 13;
 }
 
 message CreateAdrRequest {
