@@ -93,6 +93,13 @@ above `ProjectService` in that file carries the reasoning.
   and it does not change the version. The verb is idempotent by convergence: a
   repeat with the same payload writes the same values again. A version mismatch
   answers `written = false`, not `FAILED_PRECONDITION`.
+- **One exception to D8 only: memory `AdjustHeat`.** `AdjustHeat`
+  (`yadgar/memory/v1`, ADR-1637) carries no `expect_version`. It computes
+  `heat := heat * decay + delta` in one atomic statement and does not change
+  `version`. ADR-1637 calls it "a stated exception to D8, like tag's usage count." It still carries `Idempotency` (D9), so it is not an exception to
+  D9. Its replay is bounded (ADR-1722 BGQ11). memory.proto states the rule: "A
+  replay is promised only within the replay window; memory-db prunes older
+  AdjustHeat claims." A repeated key after its claim is pruned moves heat again.
 - **A write returns `Meta`, never the entity** (D48). The caller sent the content;
   what it cannot know is the assigned id, version and timestamps. `adr` and `task`
   add `number`, for the same reason. Echoing the body charges an agent client twice
