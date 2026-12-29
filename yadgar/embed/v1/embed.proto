@@ -48,8 +48,9 @@ message EmbedResponse {
   // One per text, in request order.
   repeated Embedding embeddings = 1;
   // The model that made the vectors, for example
-  // "sentence-transformers/all-MiniLM-L6-v2". The model is provisional until
-  // the R0 measurement (ADR-1655), so a caller must not assume a name.
+  // "sentence-transformers/all-MiniLM-L6-v2", the model the R0 measurement
+  // chose (ADR-1875). The model stays swappable by chart value (ADR-1820), so
+  // a caller must not assume a name.
   string model = 2;
   // Lowercase hex SHA-256 of the model manifest: one line
   // "<sha256 of the file>  <path relative to the model directory>" for each
