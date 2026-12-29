@@ -76,7 +76,7 @@ above `ProjectService` in that file carries the reasoning.
   failed will "fix" it by writing a duplicate.
 - **Every update carries `expect_version`** (D8). Mismatch is
   `FAILED_PRECONDITION`; the caller re-reads, recomputes, retries.
-- **Two exceptions to both rules: `SyncProjects` and `HeatDbService`.**
+- **Three exceptions to both rules: `SyncProjects`, `HeatDbService` and memory `SetEmbedding`.**
   `SyncProjects` (`yadgar/project/v1`, ADR-0936) carries no `Idempotency` and no
   `expect_version`. The verb is idempotent by convergence: the same declaration
   applied twice changes nothing the second time. A D9 key would be wrong, not
@@ -88,6 +88,11 @@ above `ProjectService` in that file carries the reasoning.
   `expect_version` and no `Scope`. The holder name is the key: each verb is
   idempotent by its holder, and the row is a compare-and-set on the holder name
   and the expiry.
+  `SetEmbedding` (`yadgar/memory/v1`, ADR-1639) carries no `Idempotency` and no
+  `expect_version`. It writes only when the row's version equals `for_version`,
+  and it does not change the version. The verb is idempotent by convergence: a
+  repeat with the same payload writes the same values again. A version mismatch
+  answers `written = false`, not `FAILED_PRECONDITION`.
 - **A write returns `Meta`, never the entity** (D48). The caller sent the content;
   what it cannot know is the assigned id, version and timestamps. `adr` and `task`
   add `number`, for the same reason. Echoing the body charges an agent client twice
