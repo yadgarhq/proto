@@ -1,7 +1,7 @@
 // The text embedding service. recall calls it once per query, and only for a
 // provider registered with wantsEmbedding (ADR-1664). The same service embeds
 // the documents a provider stores (ADR-1639). The service has one model at a
-// time; the caller reads the model and its manifest digest from each answer.
+// time; the caller reads the model and its checkpoint from each answer.
 //
 // REFUSALS: every refusal below is INVALID_ARGUMENT unless a line says
 // otherwise. A call that finds no inference permit before its deadline is
@@ -52,11 +52,17 @@ message EmbedResponse {
   // chose (ADR-1875). The model stays swappable by chart value (ADR-1820), so
   // a caller must not assume a name.
   string model = 2;
-  // Lowercase hex SHA-256 of the model manifest: one line
-  // "<sha256 of the file>  <path relative to the model directory>" for each
-  // file the loader reads, sorted by path, joined with "\n". A caller compares
-  // this digest, not the model name, to decide whether two vectors can be
-  // compared (ADR-1664).
+  // The identity of the vector space, as lowercase hex SHA-256 (ADR-1890).
+  // With no model override set (chart values model.queryPrompt,
+  // model.documentPrompt, model.maxSeqLength), it is the SHA-256 of the model
+  // manifest: one line "<sha256 of the file>  <path relative to the model
+  // directory>" for each file the loader reads, sorted by path, joined with
+  // "\n". With any override set, it is the SHA-256 of the bytes of that
+  // manifest digest (the lowercase hex text), one "\n" byte, then the
+  // canonical overrides JSON. Two pods whose vectors differ never report one
+  // value. A caller compares this value, not the model name, to decide whether
+  // two vectors can be compared (ADR-1664). A stored vector whose checkpoint
+  // differs is stale (M20).
   string checkpoint_sha256 = 3;
   // The length of every vector in embeddings. The model sets it, so no caller
   // hard-codes it.
