@@ -300,11 +300,23 @@ message DeleteMemoryResponse {}
 //   - A non-finite delta (NaN or an infinity) is INVALID_ARGUMENT.
 //   - A result that is not finite is INVALID_ARGUMENT, and nothing is stored.
 //   - heat is not clamped at 0: a negative result is stored.
+//   - A result that underflows is stored as 0 and is not refused. PostgreSQL's
+//     float8 multiply raises 22003 when a product of two non-zero values rounds
+//     to 0. memory-db stores the IEEE 754 result instead, which is 0 there. A
+//     negative zero is stored as positive zero. Without this, heat at decay
+//     0.5 with delta 0 reaches the smallest subnormal after about 1075
+//     nights, and every later call would fail.
 //   - A seeded memory refuses AdjustHeat (ADR-1708): once memory-db stores an
 //     origin, AdjustHeat on a seeded memory is FAILED_PRECONDITION with no
 //     reason token.
-// Precedence: reach first. A seeded memory that is missing, soft-deleted,
-// expired or out of reach answers NOT_FOUND, never FAILED_PRECONDITION.
+// Precedence: the input checks first. Scope, id, key, decay and delta are
+// checked before any row is read, so each INVALID_ARGUMENT answers whether or
+// not the memory exists, leaks nothing about it and costs no database read.
+// Then reach: a seeded memory that is missing, soft-deleted, expired or out of
+// reach answers NOT_FOUND, never FAILED_PRECONDITION. "Reach first" ranks
+// reach above the seeded refusal and the non-finite-result refusal only. It
+// does not rank reach above the input checks. This is not the order the
+// refusals are listed in.
 // The payload the key covers: id, decay and delta.
 message AdjustHeatRequest {
   // A replay is promised only within the replay window; memory-db prunes
