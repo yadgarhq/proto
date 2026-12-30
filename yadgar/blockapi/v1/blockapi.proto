@@ -137,7 +137,8 @@ message DeclaredBlock {
 // yadgar.project.v1.SyncProjectsRequest.
 //
 // THE LOGIC HALF. The seeder calls it; `block` relays it field for field as
-// yadgar.block.v1.SyncBlocksRequest. Any other caller is PERMISSION_DENIED. It
+// yadgar.block.v1.SyncBlocksRequest. Caller rule (ADR-1888): `seeder-caller` AND
+// the system user's scope; anything else is PERMISSION_DENIED. It
 // declares its own messages: no message of yadgar.block.v1 is imported for
 // them (buf STANDARD, #792 item 5).
 //
@@ -157,7 +158,10 @@ message DeclaredBlock {
 // the field. The seeder sets no field that this message gained after the
 // oldest copy on its path.
 message SyncBlocksRequest {
-  // The seeder's principal and its request_id; checked by `block`.
+  // The seeder's principal and its request_id. `user_id` must be the
+  // ADR-1623 system user (yadgar:user:01938a6e-2c00-7000-8000-000000000001);
+  // any other value, the empty one included, is PERMISSION_DENIED before any
+  // write (ADR-1888).
   yadgar.common.v1.Scope scope = 1;
   // SYSTEM, GOVERNED or STARTER. Every other value, UNSPECIFIED and USER
   // included, is INVALID_ARGUMENT.
@@ -192,7 +196,10 @@ service BlockService {
   rpc FindBlocks(FindBlocksRequest) returns (FindBlocksResponse);
   rpc EditBlock(EditBlockRequest) returns (EditBlockResponse);
   rpc RemoveBlock(RemoveBlockRequest) returns (RemoveBlockResponse);
-  // The seeder's whole-set sync of one origin. Caller rule: `seeder-caller`
-  // and the seeder's principal; PERMISSION_DENIED otherwise.
+  // The seeder's whole-set sync of one origin. Admits a call only when the
+  // client certificate's common name is `seeder-caller` AND `Scope.user_id` is
+  // the ADR-1623 system user
+  // (yadgar:user:01938a6e-2c00-7000-8000-000000000001);
+  // anything else is PERMISSION_DENIED before any write (ADR-1888).
   rpc SyncBlocks(SyncBlocksRequest) returns (SyncBlocksResponse);
 }

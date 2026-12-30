@@ -249,6 +249,14 @@ message DeclaredAgentPrompt {
 // THE STORE HALF. Its only caller is `agent-prompt`, relaying
 // yadgar.agentpromptapi.v1.SyncAgentPromptsRequest field for field.
 //
+// CALLER RULE (ADR-1888). It admits a call only when the client certificate
+// is `agent-prompt`'s own relay leaf (`agent-prompt-caller`) AND
+// `Scope.user_id` is the ADR-1623 system user,
+// yadgar:user:01938a6e-2c00-7000-8000-000000000001.
+// Any other certificate, and any other `Scope.user_id` (the empty one
+// included), is PERMISSION_DENIED before any store write. The check on
+// `Scope.user_id` applies to the relay's leaf too.
+//
 // THE ID NAMESPACE. Every row id is
 // "yadgar:agent-prompt:" + uuidv5(NS_AGENT_PROMPT, seed_key), where
 // NS_AGENT_PROMPT is the literal 04559234-5cc9-56a1-a8d1-42114cd39213
@@ -261,7 +269,10 @@ message DeclaredAgentPrompt {
 // the field. The seeder sets no field that this message gained after the
 // oldest copy on its path.
 message SyncAgentPromptsRequest {
-  // The seeder's principal and its request_id; checked by `agent-prompt`.
+  // The seeder's principal and its request_id. `user_id` must be the
+  // ADR-1623 system user (yadgar:user:01938a6e-2c00-7000-8000-000000000001);
+  // any other value, the empty one included, is PERMISSION_DENIED before any
+  // write (ADR-1888).
   yadgar.common.v1.Scope scope = 1;
   // SYSTEM, GOVERNED or STARTER. Every other value, UNSPECIFIED and USER
   // included, is INVALID_ARGUMENT.
@@ -300,7 +311,10 @@ service AgentPromptDbService {
   rpc ListAgentPromptVersions(ListAgentPromptVersionsRequest) returns (ListAgentPromptVersionsResponse);
   rpc GetAgentPromptVersion(GetAgentPromptVersionRequest) returns (GetAgentPromptVersionResponse);
   rpc LookupWrite(LookupWriteRequest) returns (LookupWriteResponse);
-  // The seeder's whole-set sync of one origin. Admits only `agent-prompt`'s
-  // leaf; any other caller is PERMISSION_DENIED.
+  // The seeder's whole-set sync of one origin. Admits a call only when the
+  // client certificate is `agent-prompt`'s relay leaf (`agent-prompt-caller`)
+  // AND `Scope.user_id` is the ADR-1623 system user
+  // (yadgar:user:01938a6e-2c00-7000-8000-000000000001);
+  // anything else is PERMISSION_DENIED before any write (ADR-1888).
   rpc SyncAgentPrompts(SyncAgentPromptsRequest) returns (SyncAgentPromptsResponse);
 }
