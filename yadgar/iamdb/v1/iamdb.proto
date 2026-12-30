@@ -296,6 +296,11 @@ message LookupUserResponse {
 // the next reader does not re-derive the question and reach a different answer.
 message SetPasswordRequest {
   yadgar.common.v1.Idempotency idempotency = 1;
+  // THE SYSTEM USER IS NEVER A TARGET (ADR-1623). A `user_id` equal to
+  // `yadgar:user:01938a6e-2c00-7000-8000-000000000001`, the system user that
+  // owns seeded rows, is refused `INVALID_ARGUMENT` before any read, with
+  // "user_id names the system user that owns seeded rows (ADR-1623); it
+  // cannot log in or be enrolled". Nothing is written.
   string user_id = 2;
   // Already hashed by `iam`. The plaintext never crosses this boundary.
   string argon2id_hash = 3;
@@ -353,6 +358,12 @@ message CreateEnrolmentRequest {
   // originally recorded, exactly as RedeemEnrolmentRequest below can and for
   // the same reason.
   yadgar.common.v1.Idempotency idempotency = 1;
+  // THE SYSTEM USER IS NEVER A TARGET (ADR-1623). A `user_id` equal to
+  // `yadgar:user:01938a6e-2c00-7000-8000-000000000001`, the system user that
+  // owns seeded rows, is refused `INVALID_ARGUMENT` before any read, on every
+  // arm (the bootstrap and declared-administrator arms included), with
+  // "user_id names the system user that owns seeded rows (ADR-1623); it
+  // cannot log in or be enrolled". Nothing is written.
   string user_id = 2;
   // The HASH, computed by `iam`. The secret never reaches the store, so it is
   // never in a query log, a slow-query log, or a database backup — the rule the
@@ -637,6 +648,11 @@ message RedeemEnrolmentResponse {
 
 message CreateCredentialRequest {
   yadgar.common.v1.Idempotency idempotency = 1;
+  // THE SYSTEM USER IS NEVER A TARGET (ADR-1623). A `user_id` equal to
+  // `yadgar:user:01938a6e-2c00-7000-8000-000000000001`, the system user that
+  // owns seeded rows, is refused `INVALID_ARGUMENT` before any read, with
+  // "user_id names the system user that owns seeded rows (ADR-1623); it
+  // cannot log in or be enrolled". Nothing is written.
   string user_id = 2;
   bytes token_hash = 3;
   string label = 4;
@@ -840,6 +856,11 @@ message CreateUserRequest {
   //
   // 1. Format: "yadgar:user:" + lowercase canonical uuidv7, else
   //    `INVALID_ARGUMENT`.
+  // 1a. Not the system user that owns seeded rows (ADR-1623),
+  //    `yadgar:user:01938a6e-2c00-7000-8000-000000000001`, else
+  //    `INVALID_ARGUMENT` ("user_id names the system user that owns seeded
+  //    rows (ADR-1623); it cannot log in or be enrolled"). Decided from the
+  //    request, like step 1, so the system user never gets an `iam_user` row.
   // 2. The live `yadgar:team:administrators` row, locked FOR UPDATE, else
   //    `PERMISSION_DENIED` (step `no_administrators_team`).
   // 3. No member of `administrators` with a live `iam_user` row, else
@@ -1161,7 +1182,14 @@ message DeclaredTeam {
 // `INVALID_ARGUMENT` for a malformed or twice-declared team name, a member id
 // that is not "yadgar:user:" + a lowercase canonical uuidv7, or a member
 // declared twice in one team (the WHOLE sync is refused; a well-formed id with
-// no `iam_user` row is skipped into `unknown_member_user_ids` instead);
+// no `iam_user` row, other than the system user's below, is skipped into
+// `unknown_member_user_ids` instead);
+// `INVALID_ARGUMENT` for a member id, in any team, `administrators` included,
+// equal to `yadgar:user:01938a6e-2c00-7000-8000-000000000001`, the system
+// user that owns seeded rows (ADR-1623): the WHOLE sync is refused, with
+// `teams[<name>].member_user_ids[<index>] names the system user that owns
+// seeded rows (ADR-1623); it cannot log in or be enrolled`. It is the one
+// well-formed id that is refused rather than skipped or stored pending;
 // `FAILED_PRECONDITION` for the lockout guard or a declared name already held
 // by a team under another id (`uq_iam_team_name`).
 message SyncTeamsRequest {
