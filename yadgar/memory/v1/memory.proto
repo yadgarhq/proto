@@ -501,6 +501,10 @@ enum GraphOutboxKind {
 //   - page_size: 0 gives 500. Above 1,000 gives 1,000. A negative value is
 //     INVALID_ARGUMENT.
 //   - A page_token memory-db did not issue is INVALID_ARGUMENT.
+//   - Byte budget (erratum, #1446): a page holds the longest key-ordered
+//     prefix of rows whose encoded response fits 4,194,304 bytes. A page can
+//     hold fewer than page_size rows. A single row over the budget comes back
+//     alone, with a next_page_token, so a drain never stalls.
 //   - Only memory calls it. memory-db admits it from the client certificate
 //     name of memory only (MO16 (a)). Any other name, or no name, is
 //     PERMISSION_DENIED and no row is read.
