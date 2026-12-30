@@ -97,6 +97,11 @@ message EditBlockResponse {
   yadgar.common.v1.Meta meta = 1;
 }
 
+// THE TOMBSTONE ERASE (ADR-1719, ADR-1721). block-db erases the row once its
+// `deleted_at` is older than `retention.tombstoneDays`, a chart value that
+// every install sets. A seeded row is erased the same way. After the erase,
+// every read answers as for an id that never existed, and no operator can
+// restore the row.
 message RemoveBlockRequest {
   // THE REPLAY WINDOW (ADR-1722): as CreateBlockRequest.idempotency.
   yadgar.common.v1.Idempotency idempotency = 1;
@@ -195,6 +200,7 @@ service BlockService {
   rpc ReadBlocks(ReadBlocksRequest) returns (ReadBlocksResponse);
   rpc FindBlocks(FindBlocksRequest) returns (FindBlocksResponse);
   rpc EditBlock(EditBlockRequest) returns (EditBlockResponse);
+  // Soft delete. THE TOMBSTONE ERASE: as RemoveBlockRequest.
   rpc RemoveBlock(RemoveBlockRequest) returns (RemoveBlockResponse);
   // The seeder's whole-set sync of one origin. Admits a call only when the
   // client certificate's common name is `seeder-caller` AND `Scope.user_id` is
