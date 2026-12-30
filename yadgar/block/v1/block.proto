@@ -79,6 +79,12 @@ message BlockSummary {
   // Rule 1 reports LEVEL_SYSTEM, rule 2 LEVEL_ORG, and rule 3 and rule 4 both
   // report LEVEL_TEAM (seeds SD-B1, #952, ruling of 2026-12-27, ADR-1804).
   yadgar.common.v1.Level shadowed_by = 10;
+  // The origin of this row (ADR-1618). READ-ONLY, "set by block-db": a request
+  // never sets it. It carries the row's origin so that a caller can tell a
+  // STARTER row from a SYSTEM row: both sit at LEVEL_SYSTEM (level 1)
+  // (ADR-1618, ADR-1623). A reader MUST classify seeded rows by `origin`, never
+  // by `level`.
+  yadgar.common.v1.Origin origin = 11;
 }
 
 // A name that two or more of the caller's teams define.
