@@ -37,8 +37,8 @@ concurrently (D15), and the version is part of the service name
 | `yadgar/project/v1`        | `Project` + `ProjectDbService` + `ProjectService` — hierarchical paths, `ResolveProject`, both tiers in one file                                                                 |
 | `yadgar/tag/v1`            | `Tag` + `TagDbService` — the canonical vocabulary, `ResolveTags`                                                                                                                 |
 | `yadgar/tagapi/v1`         | `TagService` — the logic API over `TagDbService`, served by `tag`                                                                                                                |
-| `yadgar/agentprompt/v1`    | `AgentPrompt` + `AgentPromptDbService` — addressed, deliberately no provider                                                                                                     |
-| `yadgar/agentpromptapi/v1` | `AgentPromptService` — the logic API over `AgentPromptDbService`, served by `agent-prompt`                                                                                       |
+| `yadgar/agentprompt/v1`    | `AgentPrompt` + `AgentPromptDbService` — addressed, no provider; `SyncAgentPrompts`                                                                                              |
+| `yadgar/agentpromptapi/v1` | `AgentPromptService` — the logic API over `AgentPromptDbService`, served by `agent-prompt`; `SyncAgentPrompts`                                                                   |
 | `yadgar/block/v1`          | `Block` + `BlockDbService` — addressed, deliberately no provider; `ListBlocks`, `ResolveBlocks`                                                                                  |
 | `yadgar/blockapi/v1`       | `BlockService` — the logic API over `BlockDbService`, served by `block`                                                                                                          |
 | `yadgar/profile/v1`        | `Preference` + `ProfileDbService` — opaque per-user blobs                                                                                                                        |
