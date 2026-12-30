@@ -150,7 +150,8 @@ message DeclaredAgentPrompt {
 // yadgar.project.v1.SyncProjectsRequest.
 //
 // THE LOGIC HALF. The seeder calls it; `agent-prompt` relays it field for field
-// as yadgar.agentprompt.v1.SyncAgentPromptsRequest. Any other caller is
+// as yadgar.agentprompt.v1.SyncAgentPromptsRequest. Caller rule (ADR-1888):
+// `seeder-caller` AND the system user's scope; anything else is
 // PERMISSION_DENIED. It declares its own messages: no message of
 // yadgar.agentprompt.v1 is imported here (buf STANDARD, #792 item 5), only
 // that package's `Kind` enum, as the other messages of this file do.
@@ -167,7 +168,10 @@ message DeclaredAgentPrompt {
 // the field. The seeder sets no field that this message gained after the
 // oldest copy on its path.
 message SyncAgentPromptsRequest {
-  // The seeder's principal and its request_id; checked by `agent-prompt`.
+  // The seeder's principal and its request_id. `user_id` must be the
+  // ADR-1623 system user (yadgar:user:01938a6e-2c00-7000-8000-000000000001);
+  // any other value, the empty one included, is PERMISSION_DENIED before any
+  // write (ADR-1888).
   yadgar.common.v1.Scope scope = 1;
   // SYSTEM, GOVERNED or STARTER. Every other value, UNSPECIFIED and USER
   // included, is INVALID_ARGUMENT.
@@ -204,7 +208,10 @@ service AgentPromptService {
   rpc EditAgentPrompt(EditAgentPromptRequest) returns (EditAgentPromptResponse);
   rpc RemoveAgentPrompt(RemoveAgentPromptRequest) returns (RemoveAgentPromptResponse);
   rpc ComposePrelude(ComposePreludeRequest) returns (ComposePreludeResponse);
-  // The seeder's whole-set sync of one origin. Caller rule: `seeder-caller`
-  // and the seeder's principal; PERMISSION_DENIED otherwise.
+  // The seeder's whole-set sync of one origin. Admits a call only when the
+  // client certificate's common name is `seeder-caller` AND `Scope.user_id` is
+  // the ADR-1623 system user
+  // (yadgar:user:01938a6e-2c00-7000-8000-000000000001);
+  // anything else is PERMISSION_DENIED before any write (ADR-1888).
   rpc SyncAgentPrompts(SyncAgentPromptsRequest) returns (SyncAgentPromptsResponse);
 }
