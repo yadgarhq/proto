@@ -60,6 +60,12 @@ message AgentPromptSummary {
   // A USER row that a SYSTEM, ORG or caller's-TEAM row of the same kind and
   // name shadows (ADR-1618). It never resolves; it is kept and listed.
   bool shadowed = 9;
+  // The origin of this row (ADR-1618). READ-ONLY, "set by agent-prompt-db": a request
+  // never sets it. It carries the row's origin so that a caller can tell a
+  // STARTER row from a SYSTEM row: both sit at LEVEL_SYSTEM (level 1)
+  // (ADR-1618, ADR-1623). A reader MUST classify seeded rows by `origin`, never
+  // by `level`.
+  yadgar.common.v1.Origin origin = 10;
 }
 
 // One past version of a prompt, without its content.
