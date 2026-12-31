@@ -269,7 +269,19 @@ message MemoryHit {
 }
 
 message SearchMemoriesResponse {
-  // Best score first, ties by id ascending.
+  // Ordered by each hit's reciprocal rank fusion value, best first, ties by id
+  // ascending, whatever the hit's score_kind. The fusion value of a hit is the
+  // sum, over the arms that found it, of 1 / (60 + rank), rank counted from 1
+  // in that arm. Each arm returns at most `limit` rows and the fused list is
+  // cut to `limit`.
+  //
+  // The order is NOT "by score" when the vector arm ran. A SCORE_KIND_BM25
+  // hit keeps its raw BM25 score (about 0.5 to 5), which is not comparable
+  // with a fusion value (at most 2/61), so a list read in score order would
+  // be wrong. Sort by the order of this list, never by `score`. When the
+  // vector arm did not run (query_embedding empty, or of another width),
+  // every hit is SCORE_KIND_BM25 and the order is the BM25 score, best
+  // first, ties by id ascending.
   repeated MemoryHit hits = 1;
   // True when the request carried a non-empty query_embedding and at least
   // one record in the read set has a non-null embedding_checkpoint_sha256
