@@ -1893,7 +1893,11 @@ message KeyRotationRow {
 // fails either proof aborts the Job before this arm is called. This service
 // checks neither proof (D72). After the commit `iam`'s check compares
 // fingerprints only, so the new-key proof is the ONLY guard against a marker
-// that names keys the rows are not under.
+// that names keys the rows are not under. A Job that read ZERO rows has no
+// row to prove under either key set and still calls this arm, with an empty
+// `rows` under `expect_stored` (stated below): there the marker
+// compare-and-swap and the Job's derivation of `new_marker` from the new key
+// objects are the only guards, and no ciphertext is at risk.
 //
 // THE PROOF IS `iam`'s AND THIS SERVICE NEVER MAKES IT, for the reason
 // AdoptKeyIdentity states: this service holds no key (D72) and never sees a
@@ -1939,7 +1943,8 @@ message KeyRotationRow {
 //   `new_marker` unset; an empty `key_fingerprint` or a zero
 //   `derivation_version`, in `new_marker` or in
 //   `expect_stored`; a `new_marker` EQUAL to `expect_stored` in both fields;
-//   empty `rows`; an empty `user_id` or a duplicate `user_id`; an empty bytes
+//   empty `rows` under `expect_absent`; an empty `user_id` or a duplicate
+//   `user_id`; an empty bytes
 //   field in any row; a value that does not fit its column; two rows with the
 //   same new `external_id_blind_index` (the column is UNIQUE); and D9's replay
 //   of a key under a different payload.
@@ -1958,10 +1963,24 @@ message KeyRotationRow {
 // read. The Job RETRIES NEITHER automatically. With `iam` stopped no row
 // should change, so either code means something the operator must find.
 //
-// EMPTY `rows` IS REFUSED, so an EMPTY store cannot be rotated by this arm.
+// EMPTY `rows` IS ACCEPTED UNDER `expect_stored` AND REFUSED UNDER
+// `expect_absent` (yaadgaar 675, ruled 2026-11-07).
+//
+// Under `expect_stored` the marker compare-and-swap is the whole check. The
+// store already names a key set, the caller named the same one, and an empty
+// `rows` meets the coverage rule only when the store holds no `iam_user` row at
+// all: against a store that holds any row, the rows are missing and the call is
+// refused ABORTED. So the call can only replace the marker of an EMPTY store
+// that holds one, where no ciphertext exists to be left under the old key set.
+// Without it, an empty store that holds a marker could not rotate its keys, and
+// `iam` under the new keys would read MISMATCH and exit. It answers
+// `rows_rewritten` 0.
+//
+// Under `expect_absent` an empty `rows` stays refused with INVALID_ARGUMENT.
 // Zero rows is no proof, as on AdoptKeyIdentity, and the coverage rule would
-// otherwise let a call with no rows replace the marker over an empty store on
-// no evidence at all. An empty store that holds a marker therefore keeps it.
+// otherwise let a call with no rows record a FIRST marker over an empty store
+// on no evidence at all. SetKeyIdentity is the arm that records over an empty
+// store.
 //
 // A NEW MARKER EQUAL TO THE STORED ONE IS REFUSED: it is an operator who
 // passed the old keys as the new ones, and the rotation would rewrite every
@@ -2018,12 +2037,15 @@ message RotateKeyIdentityRequest {
   KeyIdentityMarker new_marker = 4;
 
   // Every `iam_user` row, soft-deleted rows included, each exactly once. Order
-  // carries no meaning.
+  // carries no meaning. Empty only under `expect_stored`, for a store that
+  // holds no `iam_user` row (RotateKeyIdentityRequest states the rule).
   repeated KeyRotationRow rows = 5;
 }
 message RotateKeyIdentityResponse {
   // How many `iam_user` rows this rotation rewrote: always the number of
   // `rows` sent, since a call that could not rewrite every row writes none.
+  // 0 is a valid answer: the empty `rows` under `expect_stored` that
+  // RotateKeyIdentityRequest accepts.
   // The Job compares it with the number of rows it read and fails on any
   // difference.
   uint32 rows_rewritten = 1;
