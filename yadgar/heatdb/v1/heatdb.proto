@@ -21,6 +21,11 @@
 // verb arrives. A caller never sends a time. Two replicas with different
 // clocks cannot both hold the lease.
 //
+// THE CALLER IS GATED ON EVERY VERB. heat-db admits the client leaf `heat-caller`
+// and no other. A call whose client certificate does not name `heat-caller`, or
+// that carries no verified certificate, answers PERMISSION_DENIED, whatever its
+// fields. This applies to AcquireLease, RenewLease and ReleaseLease alike.
+//
 // EVERY REFUSAL heat-db enforces is documented on the message it applies to
 // (ADR-1621). None carries a reason token: this service has no gateway on its
 // path, and the cross-module token list in yadgar/common/v1/common.proto has no
@@ -90,7 +95,9 @@ message RenewLeaseResponse {
 // The call succeeds when the recorded holder equals `holder`, expired or not.
 // heat-db then clears the holder and the expiry. A release on a row with no
 // recorded holder succeeds and changes nothing, so a retry after a lost answer
-// is harmless.
+// is harmless. A free row means NO WRITE AT ALL: when `completed_date` is not
+// empty, heat-db still records no date, because it cannot tell whose pass that
+// date belongs to.
 //
 // `completed_date` is the UTC date (YYYY-MM-DD) of a pass that finished. When
 // it is not empty, heat-db records it in the same statement as the release.
