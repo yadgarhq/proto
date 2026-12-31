@@ -1410,8 +1410,9 @@ enum KeyIdentityOutcome {
 // expect — an `iam-db` deployed from an earlier tag does not carry this arm at
 // all and answers it to every call. This arm is a read and REFUSES NOTHING
 // ABOUT THE STORED MARKER — it still refuses a MALFORMED REQUEST, with
-// INVALID_ARGUMENT, by the two presence rules its fields state, and that is a
-// fact about the request rather than about the marker. The one refusal about
+// INVALID_ARGUMENT, by the two presence rules its fields state and for a value
+// that does not fit its column (a `key_fingerprint` over 255 bytes), and that
+// is a fact about the request rather than about the marker. The one refusal about
 // the marker on the whole key-identity pair belongs to SetKeyIdentity below,
 // which states it. A VERSION SKEW IS NOT AMONG THESE
 // STATUSES and never was a status: ADR-0765 makes it the member named above, on
