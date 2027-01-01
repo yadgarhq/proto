@@ -115,7 +115,8 @@ message RecallRequest {
   // Required, at most 4,096 bytes. An empty query or a longer one is
   // INVALID_ARGUMENT.
   string query = 2;
-  // 0 or below means 10; above 50 means 50.
+  // 0 -> 10; above 50 -> 50; a negative value is INVALID_ARGUMENT, as
+  // memory SearchMemories and wiki SearchWikiPages.
   int32 limit = 3;
   // Providers to consult. Empty means every registered provider. Each name must
   // be registered: an unregistered name is INVALID_ARGUMENT, and the message
