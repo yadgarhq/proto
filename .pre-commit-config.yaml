@@ -150,3 +150,21 @@ repos:
         types: [proto]
         pass_filenames: false
         entry: sh -c 'previous=$(git describe --tags --abbrev=0 2>/dev/null); if [ -z "$previous" ]; then echo "No tag is reachable from HEAD, so there is no previous release to compare against. Fetch the tags (git fetch --tags) and run again."; exit 1; fi; exec buf breaking --against ".git#tag=$previous"'
+
+  # EVERY *Request AND *Response MESSAGE IS USED BY AN RPC. Deleting an `rpc`
+  # line while keeping its two messages passes buf format, lint and breaking
+  # (a gap found in the #168 build: mutant M6 survived), because buf reads an
+  # unreferenced message as valid. This hook fails on it and names file:line.
+  # A message that is legitimately unused goes in scripts/rpc-messages-allowlist.txt
+  # with a reason. The entry runs the script's own tests first, because this
+  # repository has no other place that runs a test. The script is stdlib-only
+  # Python; `language: python` gives it the interpreter pre-commit already needs.
+  # yaadgaar 672.
+  - repo: local
+    hooks:
+      - id: rpc-messages-used
+        name: every Request/Response message is used by an rpc
+        language: python
+        entry: sh -c 'export PYTHONDONTWRITEBYTECODE=1; python3 -m unittest discover -s scripts && exec python3 scripts/check_rpc_messages.py'
+        files: ^(yadgar/.*\.proto|scripts/(check_rpc_messages\.py|test_check_rpc_messages\.py|rpc-messages-allowlist\.txt))$
+        pass_filenames: false
