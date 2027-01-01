@@ -76,7 +76,7 @@ above `ProjectService` in that file carries the reasoning.
   failed will "fix" it by writing a duplicate.
 - **Every update carries `expect_version`** (D8). Mismatch is
   `FAILED_PRECONDITION`; the caller re-reads, recomputes, retries.
-- **Three exceptions to both rules: `SyncProjects`, `HeatDbService` and memory `SetEmbedding`.**
+- **Four exceptions to both rules: `SyncProjects`, `HeatDbService`, memory `SetEmbedding` and wiki's forget marker.**
   `SyncProjects` (`yadgar/project/v1`, ADR-0936) carries no `Idempotency` and no
   `expect_version`. The verb is idempotent by convergence: the same declaration
   applied twice changes nothing the second time. A D9 key would be wrong, not
@@ -93,6 +93,12 @@ above `ProjectService` in that file carries the reasoning.
   and it does not change the version. The verb is idempotent by convergence: a
   repeat with the same payload writes the same values again. A version mismatch
   answers `written = false`, not `FAILED_PRECONDITION`.
+  `ListPendingForgets` and `RecordForgetEnqueued` (`yadgar/wiki/v1`, wiki plan
+  WO10 (f2), ADR-1918) carry no `Idempotency`, no `expect_version` and no
+  `Scope`. Their caller is wiki's forget loop, a timer with no user, and
+  wiki-db admits only the `wiki-caller` leaf. `RecordForgetEnqueued` is
+  idempotent by convergence: it only moves a tombstone's marker from unset to
+  set, and only for the version it names.
 - **One exception to D8 only: memory `AdjustHeat`.** `AdjustHeat`
   (`yadgar/memory/v1`, ADR-1637) carries no `expect_version`. It computes
   `heat := heat * decay + delta` in one atomic statement and does not change
