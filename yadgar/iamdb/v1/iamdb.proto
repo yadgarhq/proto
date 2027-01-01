@@ -808,6 +808,10 @@ message RevokeAllCredentialsResponse {
 // row this returns. The tombstones stay in the store — D26 keeps "which
 // credential was used" answerable — and are simply not this RPC's answer.
 message ListCredentialsRequest {
+  // REQUIRED. An empty user_id is refused with INVALID_ARGUMENT naming
+  // `user_id`, before any statement runs (ADR-1921). A user_id that names no
+  // user, or a deleted user, is not refused: the answer is OK with an empty
+  // page, never NOT_FOUND, so this read is no existence oracle.
   string user_id = 1;
   int32 page_size = 2;
   string page_token = 3;
