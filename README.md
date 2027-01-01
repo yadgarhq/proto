@@ -21,7 +21,7 @@ concurrently (D15), and the version is part of the service name
 
 | Path                       | Contents                                                                                                                                                                         |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yadgar/common/v1`         | `Meta`, `Visibility`, `Scope`, `ScopeProjectClass`, `Idempotency`, `Level`, `InheritedSetting`, `SettingValue`, `SettingScope` — imported by everything                          |
+| `yadgar/common/v1`         | `Meta`, `Visibility`, `Scope`, `ScopeProjectClass`, `Idempotency`, `Level`, `InheritedSetting`, `SettingValue`, `SettingScope`, `StoreRefusalReason` — imported by everything    |
 | `yadgar/memory/v1`         | `Memory` + `MemoryDbService` — ranked, implements the provider contract                                                                                                          |
 | `yadgar/memoryapi/v1`      | `MemoryService` — the logic API over `MemoryDbService`, served by `memory`                                                                                                       |
 | `yadgar/wiki/v1`           | `WikiPage` + `WikiDbService` — ranked; `ListWikiPages`, `ListWikiPageVersions`, `GetWikiPageVersion`, `LookupWrite`, `SearchWikiPages`, `GetWikiPageSection`                     |

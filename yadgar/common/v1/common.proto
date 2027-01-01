@@ -754,6 +754,46 @@ enum Origin {
   ORIGIN_SYSTEM = 4;
 }
 
+// Why a -db refused a call, for the logic tier above it to branch on
+// (yaadgaar 154, ruled 2026-11-07). A -db's refusal carried its reason only in
+// prose, so a logic tier could not tell one FAILED_PRECONDITION from another
+// and rebuilt a fresh status from the code alone.
+//
+// INTERNAL ONLY, and that is the ruling, not a default. A reason drives the
+// logic tier's log line, a closed-set counter label (D67) and the choice among
+// the constant bodies ADR-0657 already allows. It never gives the end caller a
+// new distinction, and every logic tier strips it from the status it returns.
+// It is therefore NOT on the cross-module reason-token list below, and it never
+// appears in a message.
+//
+// THE CARRIER is a google.rpc.ErrorInfo detail on the gRPC status: `domain` is
+// "yadgar.store" and `reason` is the value's full name as declared here, for
+// example "STORE_REFUSAL_REASON_VERSION_MOVED". It is never sent as a number.
+// yadgar-telemetry's `grpc` feature holds the one encoder and the one decoder
+// (ADR-0484). A reader that finds no detail, another domain or a name it does
+// not know reads STORE_REFUSAL_REASON_UNSPECIFIED, so the label set stays
+// closed whatever arrives.
+//
+// Values are added, never renumbered or renamed (D15). A -db whose refusal
+// fits none of them sends UNSPECIFIED rather than the nearest value.
+enum StoreRefusalReason {
+  // No reason given, or one the reader does not know.
+  STORE_REFUSAL_REASON_UNSPECIFIED = 0;
+  // FAILED_PRECONDITION: the row is not at the version the write expected.
+  STORE_REFUSAL_REASON_VERSION_MOVED = 1;
+  // NOT_FOUND or FAILED_PRECONDITION: no such row within the caller's scope.
+  STORE_REFUSAL_REASON_NOT_FOUND_IN_SCOPE = 2;
+  // FAILED_PRECONDITION: the caller may read the row but not write it.
+  STORE_REFUSAL_REASON_NOT_MODIFIABLE = 3;
+  // INVALID_ARGUMENT: a request field fails the store's validation.
+  STORE_REFUSAL_REASON_INVALID_FIELD = 4;
+  // ABORTED: the write lost a race with a concurrent one; a retry may succeed.
+  STORE_REFUSAL_REASON_WRITE_RACED = 5;
+  // INVALID_ARGUMENT: the idempotency key was already used for a different
+  // operation or request (D9).
+  STORE_REFUSAL_REASON_IDEMPOTENCY_KEY_REUSED = 6;
+}
+
 // THE CROSS-MODULE REASON-TOKEN LIST (ADR-1625, placed here by ADR-1786).
 //
 // A refusal listed here carries a message that starts with an upper-case
