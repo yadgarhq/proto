@@ -66,6 +66,13 @@ jobs:
       RELEASE_APP_CLIENT_ID: ${{ secrets.RELEASE_APP_CLIENT_ID }}
       RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
+  # THE RELEASE APP, NAMED, because `ci-release.yaml`'s `proto-repin-nudge`
+  # job reads it on this repository's tags (ADR-0560: a secret goes to the job
+  # that reads it). It mints a token for `yadgarhq/actions` alone, with
+  # `actions: write` alone, and dispatches `proto-released.yaml` there, which
+  # dispatches every consumer's re-pin at once (ADR-0561, yaadgaar 1555).
+  # Nothing else in a proto release reads these two; a tag runs no code from a
+  # pull request, the same argument as `main:` above.
   release:
     if: startsWith(github.ref, 'refs/tags/')
     uses: yadgarhq/actions/.github/workflows/ci-release.yaml@main
@@ -75,3 +82,6 @@ jobs:
       contents: read
       packages: write
       id-token: write
+    secrets:
+      RELEASE_APP_CLIENT_ID: ${{ secrets.RELEASE_APP_CLIENT_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
